@@ -477,6 +477,7 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-010 | A second infrastructure error on one CR stops the run until it is retried |
 | D-011 | Caps per session: 1,000,000 tokens, 80 tool calls, $0.08, output and prompt guard unchanged; pilot gate on the share of capped sessions |
 | D-012 | CR titles never shown; neutral codebase text; phase-0 code changes logged and checked; existing technology stays Lean's default |
+| D-013 | Two development runs before the freeze (A volatile × BDUF, B C-debt P4) are excluded from all analysis and kept separately; the tag follows the teammates' neutrality review; the dollar cap compares actual cumulative spend and prices only the next request pessimistically |
 
 ## Pilot and go/no-go gate
 
