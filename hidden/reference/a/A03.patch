@@ -1,0 +1,19 @@
+diff --git a/app/main.py b/app/main.py
+index b207f98..842429d 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -345,3 +345,14 @@ def export_entries():
+             """
+         ))
+     return Response(content=output.getvalue(), media_type="text/csv")
++
++
++@app.get("/customers/{id}/orders")
++def customer_orders(id: int):
++    with connect() as db:
++        if db.execute("SELECT id FROM customers WHERE id = ?", (id,)).fetchone() is None:
++            raise ApiError(404, "customer_not_found")
++        orders = db.execute(
++            "SELECT id FROM orders WHERE customer_id = ? ORDER BY created_at DESC, id DESC", (id,)
++        ).fetchall()
++    return [get_order(order["id"]) for order in orders]

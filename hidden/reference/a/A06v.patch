@@ -1,0 +1,119 @@
+diff --git a/app/main.py b/app/main.py
+index 0050914..de82e21 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -42,6 +42,7 @@ class ItemBody(Body):
+ class OrderBody(Body):
+     customer_id: PositiveInt
+     discount_code: str | None = None
++    currency: str = "EUR"
+     items: Annotated[list[ItemBody], Field(min_length=1)]
+ 
+ 
+@@ -91,13 +92,13 @@ def create_product(body: ProductBody):
+             "INSERT INTO products (name, price_cents, currency) VALUES (?, ?, ?)",
+             (body.name, body.price_cents, body.currency),
+         )
+-        return {"id": cursor.lastrowid, **body.model_dump()}
++        return {"id": cursor.lastrowid, **body.model_dump(), "prices": {"EUR": body.price_cents}}
+ 
+ 
+ @app.get("/products")
+ def list_products():
+     with connect() as db:
+-        return [dict(row) for row in db.execute(
++        return [with_prices(db, row) for row in db.execute(
+             "SELECT id, name, price_cents, currency, available FROM catalog_products ORDER BY id"
+         )]
+ 
+@@ -110,7 +111,7 @@ def get_product(id: int):
+         ).fetchone()
+         if product is None:
+             raise ApiError(404, "product_not_found")
+-        return dict(product)
++        return with_prices(db, product)
+ 
+ 
+ class WarehouseBody(Body):
+@@ -210,6 +211,9 @@ def create_order(body: OrderBody):
+         if db.execute("SELECT id FROM customers WHERE id = ?", (body.customer_id,)).fetchone() is None:
+             raise ApiError(404, "customer_not_found")
+ 
++        check_currency(body.currency)
++        if body.discount_code is not None and body.currency != "EUR":
++            raise ApiError(422, "discount_currency_mismatch")
+         items = []
+         allocations = []
+         total = 0
+@@ -219,8 +223,10 @@ def create_order(body: OrderBody):
+             ).fetchone()
+             if product is None:
+                 raise ApiError(404, "product_not_found")
++            price = with_prices(db, {**product, "id": item.product_id})["prices"].get(body.currency)
++            if price is None:
++                raise ApiError(422, "price_not_available")
+             allocations.extend(reserve(db, item.product_id, item.quantity))
+-            price = product["price_cents"]
+             total += item.quantity * price
+             items.append({**item.model_dump(), "unit_price_cents": price})
+ 
+@@ -239,10 +245,10 @@ def create_order(body: OrderBody):
+         order = db.execute(
+             """
+             INSERT INTO orders (customer_id, status, total_cents, currency, created_at)
+-            VALUES (?, 'pending_payment', ?, 'EUR', ?)
++            VALUES (?, 'pending_payment', ?, ?, ?)
+             RETURNING id, customer_id, status, total_cents, currency, created_at
+             """,
+-            (body.customer_id, total, timestamp()),
++            (body.customer_id, total, body.currency, timestamp()),
+         ).fetchone()
+         db.executemany(
+             """
+@@ -424,3 +430,36 @@ def confirm_transfer(body: TransferBody):
+         ).fetchone()
+         record_payment(db, payment, timestamp())
+         return dict(payment)
++
++
++class PriceBody(Body):
++    price_cents: PositiveInt
++
++
++def check_currency(currency):
++    if currency not in {"EUR", "USD", "CZK"}:
++        raise ApiError(422, "unsupported_currency")
++
++
++def with_prices(db, product):
++    prices = {"EUR": product["price_cents"]}
++    prices.update(db.execute("SELECT currency, price_cents FROM prices WHERE product_id = ?",
++                             (product["id"],)))
++    return {**product, "prices": prices}
++
++
++@app.put("/products/{id}/prices/{currency}")
++def set_price(id: int, currency: str, body: PriceBody):
++    check_currency(currency)
++    with connect(write=True) as db:
++        if not db.execute("SELECT id FROM products WHERE id = ?", (id,)).fetchone():
++            raise ApiError(404, "product_not_found")
++        if currency == "EUR":
++            db.execute("UPDATE products SET price_cents = ? WHERE id = ?", (body.price_cents, id))
++        else:
++            db.execute(
++                """INSERT INTO prices VALUES (?, ?, ?)
++                   ON CONFLICT(product_id, currency) DO UPDATE SET price_cents = excluded.price_cents""",
++                (id, currency, body.price_cents),
++            )
++    return get_product(id)
+diff --git a/migrations/006_prices.sql b/migrations/006_prices.sql
+new file mode 100644
+index 0000000..151637e
+--- /dev/null
++++ b/migrations/006_prices.sql
+@@ -0,0 +1,4 @@
++CREATE TABLE prices (
++    product_id INTEGER NOT NULL REFERENCES products(id), currency TEXT NOT NULL,
++    price_cents INTEGER NOT NULL, PRIMARY KEY (product_id, currency)
++);

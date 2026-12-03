@@ -1,0 +1,106 @@
+diff --git a/app/katalog/api.py b/app/katalog/api.py
+index e988510..0b56d97 100644
+--- a/app/katalog/api.py
++++ b/app/katalog/api.py
+@@ -5,7 +5,7 @@ from app.web import ApiError
+ 
+ def get_product(db: sqlite3.Connection, product_id: int) -> dict:
+     product = db.execute(
+-        "SELECT id, name, price_cents, currency FROM products WHERE id = ?",
++        "SELECT id, name, price_cents, currency, category_id FROM products WHERE id = ?",
+         (product_id,),
+     ).fetchone()
+     if product is None:
+diff --git a/app/katalog/migrations/006_categories.sql b/app/katalog/migrations/006_categories.sql
+new file mode 100644
+index 0000000..661f3dd
+--- /dev/null
++++ b/app/katalog/migrations/006_categories.sql
+@@ -0,0 +1,2 @@
++CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
++ALTER TABLE products ADD COLUMN category_id INTEGER REFERENCES categories(id);
+diff --git a/app/katalog/routes.py b/app/katalog/routes.py
+index ccfc98e..03a60a6 100644
+--- a/app/katalog/routes.py
++++ b/app/katalog/routes.py
+@@ -3,7 +3,7 @@ from typing import Literal
+ from fastapi import APIRouter
+ 
+ from app.db import connect
+-from app.web import Body, PositiveInt
++from app.web import ApiError, Body, PositiveInt
+ 
+ from . import api
+ 
+@@ -23,14 +23,16 @@ def create_product(body: ProductBody):
+             "INSERT INTO products (name, price_cents, currency) VALUES (?, ?, ?)",
+             (body.name, body.price_cents, body.currency),
+         )
+-        return {"id": cursor.lastrowid, **body.model_dump()}
++        return api.get_product(db, cursor.lastrowid)
+ 
+ 
+ @router.get("/products")
+-def list_products():
++def list_products(category_id: int | None = None):
+     with connect() as db:
+         return [dict(row) for row in db.execute(
+-            "SELECT id, name, price_cents, currency FROM products ORDER BY id"
++            """SELECT id, name, price_cents, currency, category_id FROM products
++               WHERE (? IS NULL OR category_id = ?) ORDER BY id""",
++            (category_id, category_id),
+         )]
+ 
+ 
+@@ -38,3 +40,33 @@ def list_products():
+ def get_product(id: int):
+     with connect() as db:
+         return api.get_product(db, id)
++
++
++class CategoryBody(Body):
++    name: str
++
++
++class AssignmentBody(Body):
++    category_id: PositiveInt
++
++
++@router.post("/categories", status_code=201)
++def create_category(body: CategoryBody):
++    with connect(write=True) as db:
++        row = db.execute(
++            "INSERT INTO categories (name) VALUES (?) ON CONFLICT(name) DO NOTHING RETURNING *",
++            (body.name,),
++        ).fetchone()
++        if row is None:
++            raise ApiError(409, "category_exists")
++        return dict(row)
++
++
++@router.put("/products/{id}/category")
++def assign_category(id: int, body: AssignmentBody):
++    with connect(write=True) as db:
++        api.get_product(db, id)
++        if not db.execute("SELECT 1 FROM categories WHERE id = ?", (body.category_id,)).fetchone():
++            raise ApiError(404, "category_not_found")
++        db.execute("UPDATE products SET category_id = ? WHERE id = ?", (body.category_id, id))
++        return api.get_product(db, id)
+diff --git a/scripts/migrate.py b/scripts/migrate.py
+index 996486f..d825d6e 100644
+--- a/scripts/migrate.py
++++ b/scripts/migrate.py
+@@ -17,8 +17,13 @@ def migrate(root: Path) -> None:
+     data.mkdir(exist_ok=True)
+     with sqlite3.connect(data / "shop.sqlite3") as db:
+         db.execute("PRAGMA foreign_keys = ON")
++        db.execute("CREATE TABLE IF NOT EXISTS applied_migrations (name TEXT PRIMARY KEY)")
+         for path in discover_migrations(root):
++            name = path.relative_to(root).as_posix()
++            if db.execute("SELECT 1 FROM applied_migrations WHERE name = ?", (name,)).fetchone():
++                continue
+             db.executescript(path.read_text(encoding="utf-8"))
++            db.execute("INSERT INTO applied_migrations VALUES (?)", (name,))
+ 
+ 
+ if __name__ == "__main__":

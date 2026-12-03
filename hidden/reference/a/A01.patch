@@ -1,0 +1,95 @@
+diff --git a/app/main.py b/app/main.py
+index b0076bc..93f8a5f 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -40,9 +40,15 @@ class ItemBody(Body):
+ 
+ class OrderBody(Body):
+     customer_id: PositiveInt
++    discount_code: str | None = None
+     items: Annotated[list[ItemBody], Field(min_length=1)]
+ 
+ 
++class DiscountBody(Body):
++    code: str
++    amount_off_cents: PositiveInt
++
++
+ class PaymentBody(Body):
+     method: Literal["card"]
+     card_number: str
+@@ -190,7 +196,17 @@ def create_order(body: OrderBody):
+             total += item.quantity * price
+             items.append({**item.model_dump(), "unit_price_cents": price})
+ 
+-        if total > 2**63 - 1:
++        subtotal = total
++        discount = 0
++        if body.discount_code is not None:
++            code = db.execute(
++                "SELECT amount_off_cents FROM discount_codes WHERE code = ?", (body.discount_code,)
++            ).fetchone()
++            if code is None:
++                raise ApiError(404, "discount_code_not_found")
++            discount = min(subtotal, code["amount_off_cents"])
++        total -= discount
++        if subtotal > 2**63 - 1:
+             raise ApiError(422, "invalid_request")
+         order = db.execute(
+             """
+@@ -210,7 +226,10 @@ def create_order(body: OrderBody):
+                 for item in items
+             ],
+         )
+-        return {**order, "reference": reference(order["id"]), "items": items}
++        db.execute(
++            "INSERT INTO order_discounts VALUES (?, ?, ?)", (order["id"], subtotal, discount)
++        )
++        return order_view(db, order, items)
+ 
+ 
+ @app.get("/orders/{id}")
+@@ -226,7 +245,29 @@ def get_order(id: int):
+             "SELECT product_id, quantity, unit_price_cents FROM order_items WHERE order_id = ? ORDER BY id",
+             (id,),
+         )]
+-        return {**order, "reference": reference(id), "items": items}
++        return order_view(db, order, items)
++
++
++def order_view(db, order, items):
++    details = db.execute(
++        "SELECT subtotal_cents, discount_cents FROM order_discounts WHERE order_id = ?",
++        (order["id"],),
++    ).fetchone()
++    if details is None:
++        details = {"subtotal_cents": order["total_cents"], "discount_cents": 0}
++    return {**order, **details, "reference": reference(order["id"]), "items": items}
++
++
++@app.post("/discount-codes", status_code=201)
++def create_discount(body: DiscountBody):
++    with connect(write=True) as db:
++        cursor = db.execute(
++            "INSERT INTO discount_codes VALUES (?, ?) ON CONFLICT(code) DO NOTHING",
++            (body.code, body.amount_off_cents),
++        )
++        if cursor.rowcount == 0:
++            raise ApiError(409, "code_exists")
++    return body.model_dump()
+ 
+ 
+ @app.post("/orders/{id}/payments", status_code=201)
+diff --git a/migrations/002_discounts.sql b/migrations/002_discounts.sql
+new file mode 100644
+index 0000000..ae170b7
+--- /dev/null
++++ b/migrations/002_discounts.sql
+@@ -0,0 +1,7 @@
++CREATE TABLE IF NOT EXISTS discount_codes (
++    code TEXT PRIMARY KEY, amount_off_cents INTEGER NOT NULL
++);
++CREATE TABLE IF NOT EXISTS order_discounts (
++    order_id INTEGER PRIMARY KEY REFERENCES orders(id), subtotal_cents INTEGER NOT NULL,
++    discount_cents INTEGER NOT NULL
++);
