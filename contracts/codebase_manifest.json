@@ -1,0 +1,108 @@
+{
+  "description": "Single source for the structural checkers. Identical for every group. Experiment A starts from a flat app/ package (prereg/decisions.md D-001); Experiment B codebases have five domain packages.",
+  "table_domains": {
+    "description": "Owning domain of every table at release 0, from the brief.",
+    "katalog": [
+      "products"
+    ],
+    "sklad": [
+      "stock_levels"
+    ],
+    "objednavky": [
+      "customers",
+      "orders",
+      "order_items"
+    ],
+    "platby": [
+      "payments"
+    ],
+    "uctovnictvo": [
+      "accounting_entries"
+    ]
+  },
+  "later_tables": {
+    "description": "Rule for tables created after release 0. Match the lower-cased table name against these keywords as substrings. Exactly one domain matching: that domain owns it. No match, or keywords of several domains matching: the table goes to two raters, blind to group, who assign it before unblinding; until then it is reported in unmapped_tables and left out of the indicators.",
+    "katalog": [
+      "product",
+      "categor",
+      "review"
+    ],
+    "sklad": [
+      "stock",
+      "warehouse",
+      "inventor",
+      "reservation",
+      "backorder",
+      "back_order"
+    ],
+    "objednavky": [
+      "customer",
+      "order",
+      "cart",
+      "checkout",
+      "discount",
+      "coupon",
+      "guest",
+      "wishlist",
+      "newsletter",
+      "shipping"
+    ],
+    "platby": [
+      "payment",
+      "refund",
+      "transaction",
+      "transfer"
+    ],
+    "uctovnictvo": [
+      "accounting",
+      "ledger",
+      "journal",
+      "invoice",
+      "export",
+      "vat"
+    ]
+  },
+  "indicators": {
+    "cross_domain_function_share": "All codebases. Over every Python function or method under app/ (and scripts/) whose own body contains at least one parsed SQL statement naming a mapped table: the share whose statements name tables of more than one domain. null if no such function exists. SQL is found as string literals and parsed with sqlglot; literals that do not parse are counted in unparsed_sql.",
+    "boundary_violation_rate": "Experiment B only (null in A). One import contract per ordered pair of distinct domains: modules under app/<X> may import app/<Y> only through app.<Y>.api or its submodules. Broken contracts / 20.",
+    "cross_sql_rate": "Experiment B only (null in A). SQL statements under app/<X> that read or write a table owned by another domain / all parsed statements under domain packages."
+  },
+  "b_packages": {
+    "description": "Domain packages of the Experiment B codebases (C0, D-only, C-debt).",
+    "katalog": {
+      "package": "app/katalog",
+      "public_api": "app.katalog.api"
+    },
+    "objednavky": {
+      "package": "app/objednavky",
+      "public_api": "app.objednavky.api"
+    },
+    "platby": {
+      "package": "app/platby",
+      "public_api": "app.platby.api"
+    },
+    "sklad": {
+      "package": "app/sklad",
+      "public_api": "app.sklad.api"
+    },
+    "uctovnictvo": {
+      "package": "app/uctovnictvo",
+      "public_api": "app.uctovnictvo.api"
+    },
+    "shared_allowed": [
+      "app.db",
+      "app.config",
+      "app.web"
+    ]
+  },
+  "conventions": {
+    "data_access": "Both starting codebases use the standard library sqlite3 module with plain SQL strings (psycopg once PostgreSQL is introduced); no ORM. Agents may change this; ORM queries are not parsed and are reported through unparsed_sql.",
+    "schema": "Schema lives in .sql migration files applied in file-name order by scripts/migrate.py. A starting convention, not a rule the agent is told to keep."
+  },
+  "debt_signatures": {
+    "description": "How debt_status.py decides each item (Experiment B). Fixed before the pilot.",
+    "D1": "present if any SQL statement under app/objednavky reads or writes a table owned by sklad; resolved otherwise.",
+    "D2": "present if the locked paylib major version is 1; resolved if it is 2.",
+    "D3": "present if the code serving GET /accounting/export runs any standalone script or subprocess, or if scripts/export_accounting.py exists; resolved otherwise."
+  }
+}

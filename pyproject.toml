@@ -1,0 +1,16 @@
+[project]
+name = "team8-experiments"
+version = "0.1.0"
+description = "Harness, model and analysis for the Team 8 pre-registered experiments"
+requires-python = "==3.12.*"
+dependencies = []  # pinned per work package; uv.lock is committed
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "jsonschema==4.*",
+    "pytest==8.*",
+    "pyyaml==6.*",
+]

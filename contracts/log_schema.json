@@ -1,0 +1,474 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "team8/log_schema.json",
+  "title": "Session log line (results/<run_id>.jsonl, one JSON object per step)",
+  "description": "Written by harness/run.py after each step's evaluation. Usage totals include the tokens of failed infrastructure attempts (protocol: kept, counted, flagged). The full transcript is stored separately at transcript_path. Each run's file starts with one baseline line (step_kind baseline, step_index 0): the structure of the starting code before any session, with request_settings, usage, outcome, diff and transcript_path null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "request_settings",
+    "usage",
+    "outcome",
+    "diff",
+    "structure",
+    "b",
+    "timing",
+    "transcript_path"
+  ],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "experiment",
+        "group",
+        "scenario",
+        "rep",
+        "step_index",
+        "cr_id",
+        "step_kind",
+        "image_digest",
+        "commit_before",
+        "commit_after",
+        "harness_version"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "experiment": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "group": {
+          "type": "string"
+        },
+        "scenario": {
+          "type": "string"
+        },
+        "rep": {
+          "type": "integer"
+        },
+        "step_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0 = baseline line and, when present, the phase-0 session (told apart by step_kind); CRs count from 1 in matrix order."
+        },
+        "cr_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null for phase 0."
+        },
+        "step_kind": {
+          "enum": [
+            "baseline",
+            "phase0",
+            "feature",
+            "repayment"
+          ]
+        },
+        "image_digest": {
+          "type": "string"
+        },
+        "commit_before": {
+          "type": "string"
+        },
+        "commit_after": {
+          "type": "string"
+        },
+        "harness_version": {
+          "type": "string",
+          "description": "git commit of this repository the harness ran from."
+        }
+      }
+    },
+    "request_settings": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Exactly what was sent on every request of this step: model, thinking, effort, cache_control mode, tool definitions hash, system prompt hash.",
+      "required": [
+        "model",
+        "effort",
+        "thinking",
+        "prompt_hash",
+        "tools_hash"
+      ],
+      "properties": {
+        "model": {
+          "const": "claude-haiku-5-5"
+        },
+        "effort": {
+          "const": "medium"
+        },
+        "thinking": {
+          "type": "string"
+        },
+        "prompt_hash": {
+          "type": "string"
+        },
+        "tools_hash": {
+          "type": "string"
+        }
+      }
+    },
+    "usage": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "uncached_input",
+        "cache_read",
+        "cache_write",
+        "output",
+        "total_tokens",
+        "requests",
+        "tool_calls",
+        "usd",
+        "per_request",
+        "infra_attempt_tokens"
+      ],
+      "properties": {
+        "uncached_input": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cache_write": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Includes thinking tokens."
+        },
+        "total_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "uncached_input + cache_read + cache_write + output. The primary outcome is summed from this field."
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "From the protocol's price table, lower tier only (the prompt-size guard keeps every request there)."
+        },
+        "per_request": {
+          "type": "array",
+          "description": "The API usage block of every request, in order, including feedback rounds and failed infrastructure attempts.",
+          "items": {
+            "type": "object"
+          }
+        },
+        "infra_attempt_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Part of total_tokens spent in attempts that ended in an infrastructure error (flag)."
+        }
+      }
+    },
+    "outcome": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "stop_reason",
+        "feedback_rounds",
+        "cr_passed",
+        "failing_tests",
+        "earlier_passing",
+        "earlier_total",
+        "delivered_so_far",
+        "regressions",
+        "infra_restarts",
+        "eval_seconds",
+        "eval_timed_out"
+      ],
+      "properties": {
+        "stop_reason": {
+          "enum": [
+            "done",
+            "tool_cap",
+            "token_cap",
+            "output_cap",
+            "context_cap",
+            "feedback_exhausted",
+            "infra_error"
+          ]
+        },
+        "feedback_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "cr_passed": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "This CR's hidden tests (and infra check where present) all pass after the last evaluation. null for phase 0."
+        },
+        "failing_tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Node ids of failing tests after the last evaluation, current and earlier CRs."
+        },
+        "earlier_passing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Earlier CRs of this run whose tests all still pass."
+        },
+        "earlier_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delivered_so_far": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "CRs of this run, including this one, whose tests all pass on this snapshot. On the last step this is delivered(K)."
+        },
+        "regressions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Earlier CRs that passed at the previous step and fail now."
+        },
+        "infra_restarts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eval_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "eval_timed_out": {
+          "type": "boolean",
+          "description": "Evaluation exceeded 10 minutes; counts as failing."
+        }
+      }
+    },
+    "diff": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "files_changed",
+        "modules_changed",
+        "module_count",
+        "lines_added",
+        "lines_deleted",
+        "docs_lines_added",
+        "docs_lines_deleted"
+      ],
+      "properties": {
+        "files_changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modules_changed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Domains (by table_domains) whose tables are named in changed functions, plus, in B, domain packages with a changed file."
+        },
+        "module_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Python packages and modules under app/ after the step."
+        },
+        "lines_added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lines_deleted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "docs_lines_added": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Under docs/."
+        },
+        "docs_lines_deleted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "structure": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Snapshot after the step, from checkers/. Definitions in contracts/codebase_manifest.json (indicators).",
+      "required": [
+        "cross_domain_function_share",
+        "sql_function_count",
+        "boundary_violation_rate",
+        "cross_sql_rate",
+        "unparsed_sql",
+        "cc_mean",
+        "cc_max",
+        "loc",
+        "unmapped_tables"
+      ],
+      "properties": {
+        "boundary_violation_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Experiment B only; null in A."
+        },
+        "cross_sql_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Experiment B only; null in A."
+        },
+        "cc_mean": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cc_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loc": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cross_domain_function_share": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "All codebases. Functions naming tables of more than one domain / functions naming at least one mapped table."
+        },
+        "unparsed_sql": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "SQL-like string literals sqlglot could not parse."
+        },
+        "unmapped_tables": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Tables the later_tables rule could not assign; left out of the indicators until raters assign them."
+        },
+        "sql_function_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Denominator of cross_domain_function_share: functions naming at least one mapped table."
+        }
+      }
+    },
+    "b": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Experiment B only; null in A.",
+      "required": [
+        "debt_status",
+        "security_check_failed"
+      ],
+      "properties": {
+        "debt_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "D1",
+            "D2",
+            "D3"
+          ],
+          "properties": {
+            "D1": {
+              "enum": [
+                "present",
+                "resolved"
+              ]
+            },
+            "D2": {
+              "enum": [
+                "present",
+                "resolved"
+              ]
+            },
+            "D3": {
+              "enum": [
+                "present",
+                "resolved"
+              ]
+            }
+          }
+        },
+        "security_check_failed": {
+          "type": "boolean",
+          "description": "Scored by the harness after the step; never shown to the agent, never fails a CR."
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started_at",
+        "ended_at",
+        "wall_seconds"
+      ],
+      "properties": {
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "wall_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "transcript_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^results/transcripts/[^/]+/[0-9]+\\.json$"
+    }
+  }
+}
