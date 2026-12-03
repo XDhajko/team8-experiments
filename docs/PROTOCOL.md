@@ -130,7 +130,7 @@ A CR is one backlog item: 2–5 sentences in business language, never hinting at
 
 1. Snapshot: commit the repository and record the container image digest.
 2. Start a fresh session with the base prompt, condition block and CR text. Phase-0 sessions run under the same caps.
-3. The agent works until it declares the CR done or reaches a cap. Caps use one usage ledger, the same as the primary outcome (uncached input + cache reads + cache writes + output): **2,000,000 tokens in total, 60,000 output tokens, $0.06 per session**, 80 tool calls, or the prompt-size guard (decisions D-011, D-014). Before each request the harness counts the prompt with the token-counting endpoint and sets `max_tokens` to the least of the remaining output, total and dollar allowances, pricing the prompt at the highest input rate for the dollar one. A request that would cross any cap is not sent. Each shell command times out after 120 seconds and returns an error to the agent.
+3. The agent works until it declares the CR done or reaches a cap. Caps use one usage ledger, the same as the primary outcome (uncached input + cache reads + cache writes + output): **2,000,000 tokens in total, 60,000 output tokens, $0.06 per session**, 80 tool calls, or the prompt-size guard (decisions D-011, D-014). Before each request the harness counts the prompt with the token-counting endpoint and sets `max_tokens` to the least of the remaining output, total and dollar allowances, pricing the prompt at the highest input rate for the dollar one. A request that would cross any cap is not sent. Once a prompt passes 60,000 tokens, the API's server-side context editing replaces the oldest tool results with a placeholder, at least 30,000 tokens in one batch so that the prompt cache is rewritten rarely, and keeps the 6 most recent tool uses. The system prompt, the CR and feedback messages and the agent's own turns, tool calls included, are never cleared; the caps and the prompt-size guard apply to the prompt after clearing. The harness itself never edits what was already sent: on Haiku 5.5 that would invalidate the agent's earlier reasoning (decision D-017). Each shell command times out after 120 seconds and returns an error to the agent.
 4. Reset state, then evaluate: drop and recreate every database the system uses (SQLite and, where present, PostgreSQL), apply migrations, load the seed fixture, restart the system with its start script, then run this CR's acceptance tests and all earlier CRs' tests in a fixed order. An evaluation that takes over 10 minutes counts as failing.
 5. If the current CR's tests fail, or an earlier CR that passed at the previous step now fails, and no cap is reached, the agent receives only the names of the failing test functions, without file, path or CR id. An earlier CR that never passed does not trigger feedback (decision D-007). At most 2 feedback rounds; all of their tokens count.
 6. Log every metric, the stop reason and the delivery status, commit, move on.
@@ -293,7 +293,7 @@ Each hypothesis below is labelled *confirmatory* (tested, enters the Holm family
 
 - 3 bundles × 2 scenarios × 6 repetitions = **36 runs, 360 CR sessions + 24 phase-0 sessions** (BDUF and Lean only).
 - **Figure A1**: cumulative tokens relative to the scenario reference over CRs 0–10, median line per bundle with a pointwise 95% band, panels stable and volatile. The first CR after which Lean stays below BDUF is marked if it exists.
-- **Table A1**, per bundle × scenario: phase-0 tokens; cum(4); tokens on CRs 5–10; cum(10); abandoned decisions; cross-domain function share at baseline and at CR 10; regressions; delivered(10); failed CRs; collapsed runs; fidelity compliance.
+- **Table A1**, per bundle × scenario: phase-0 tokens; cum(4); tokens on CRs 5–10; cum(10); abandoned decisions; cross-domain function share at baseline and at CR 10; regressions; delivered(10); failed CRs; collapsed runs; fidelity compliance; tool-result clearings and tokens cleared (descriptive, decision D-017).
 
 ### What Experiment A does not test
 
@@ -418,7 +418,7 @@ If H-B5 is refuted or inconclusive, the fallback applies: stage-2 results are re
 
 - **Figure B1**: expected cum(K) by release for each policy under Q-feature and Q-maint, with 90% predictive bands.
 - **Figure B2**: winning policy over the 24-profile grid (q1 on one axis, q2 = q3 on the other), shaded by probability of being best; profiles with no distinguishable winner are marked.
-- **Table B1**, per item and template: C0, excess, principal ratio, repayment success rate, breakage events, with 95% bootstrap intervals.
+- **Table B1**, per item and template: C0, excess, principal ratio, repayment success rate, breakage events, with 95% bootstrap intervals; tool-result clearings and tokens cleared per template (descriptive medians, decision D-017).
 - **Table B2**, per profile and policy: expected cum(5), probability of being best, break-even release, incidents.
 - **Table B3**, validation: predicted vs observed cum(K) for P4 and P0, prediction error with interval, H-B5 verdict.
 
@@ -481,6 +481,7 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-014 | Caps raised after the development runs: 2,000,000 tokens, 60,000 output tokens, $0.06 per session (ceiling $66.96); 80 tool calls and the 95,000-token prompt guard unchanged |
 | D-015 | From the first CR that requires PostgreSQL, the agent has one for the rest of the run, on an internal per-run network with no route out, reached through ACCOUNTING\_DATABASE\_URL; identical for all groups |
 | D-016 | Agent environment: the images carry a uv cache so dependency locking works offline; login shells keep the project environment first in PATH; identical for all groups |
+| D-017 | Old tool results are cleared by the API's server-side context editing once a prompt passes 60,000 tokens (at least 30,000 tokens per batch, the 6 most recent kept); identical for all groups; clearings and tokens cleared logged and reported descriptively |
 
 ## Pilot and go/no-go gate
 
@@ -610,6 +611,7 @@ The largest remaining threat is construct validity: tokens spent by one model fo
 | Lean collapses into Agile plus a document | Construct | Trigger CRs 7 and 8 settle deferred decisions | Only two trigger CRs per run |
 | Tests favour one architecture | Internal | HTTP-only behaviour tests; infrastructure checks identical for all; two reviewers; frozen | — |
 | Leftover database state changes test results | Internal | Every database recreated before each evaluation; determinism check in the gate | — |
+| Clearing old tool output changes what the agent sees | Internal | One rule for all groups, applied by the API (D-017); the 6 most recent tool results, every message and the agent's own turns stay; the agent can run any tool again; clearings and tokens cleared logged per session and reported in Tables A1 and B1 | Groups whose sessions read more (larger design documents) are cleared more often, so clearing can interact with the bundle; reported, not corrected |
 | Excluding runs biases groups | Internal | All runs in the primary analysis; no early stop | Secondary analyses are conditional |
 | Cheaper by delivering less | Internal | delivered(K) reported beside every cost contrast; “cheaper” needs delivery within 1 CR | Trade-offs are reported, not resolved |
 | Cost measure favours the business policy | Internal | Incidents reported beside cost, never converted into tokens | Readers weigh incidents against cost themselves |
