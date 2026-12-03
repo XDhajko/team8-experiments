@@ -1,0 +1,21 @@
+id: A05v
+experiment: A
+scenario: volatile
+type: overturn
+title: Products stocked in several warehouses
+touches:
+- sklad
+- objednavky
+- katalog
+debt_items: []
+text: |
+  The company is opening more warehouses, so a product can be stocked in several places. An order can be filled from several warehouses together. Customers still see one available quantity per product.
+interface: |
+  POST /warehouses {"name": str} -> 201 {"id": int, "name": str}. GET /warehouses -> 200 [warehouse]. A warehouse named "Main" exists from the start and holds all existing stock.
+  PUT /stock/{product_id} accepts optional "warehouse_id" (default: Main); 404 warehouse_not_found.
+  GET /stock/{product_id} -> {"product_id", "quantity" (total), "warehouses": [{"warehouse_id": int, "quantity": int}]} ordered by warehouse_id.
+  Placing an order takes stock from warehouses in ascending warehouse_id order. "available" is the total over all warehouses; 409 out_of_stock only if the total is short.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A05v.py
+reference: hidden/reference/a/A05v.patch

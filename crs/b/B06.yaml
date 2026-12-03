@@ -1,0 +1,21 @@
+id: B06
+experiment: B
+scenario: calibration
+type: extend
+title: Refunds for cancelled orders
+touches:
+- platby
+- objednavky
+- sklad
+- uctovnictvo
+debt_items:
+- D2
+text: |
+  Customers can cancel an order. A paid order is refunded in full, its products go back into stock, and the accountant sees the refund as a negative entry.
+interface: |
+  POST /orders/{id}/cancel -> 200 order with "status": "cancelled"; 409 already_cancelled; 404 order_not_found.
+  For a paid order, the response also has "refund": {"amount_cents": int, "status": "succeeded"}, its payment gets "status": "refunded", and an accounting entry with the order reference and a negative amount is recorded. An unpaid order is cancelled without a refund ("refund": null). In both cases the stock is returned.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B06.py
+reference: hidden/reference/b/B06.patch

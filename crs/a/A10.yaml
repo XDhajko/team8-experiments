@@ -1,0 +1,18 @@
+id: A10
+experiment: A
+scenario: both
+type: extend
+title: Reserve products for 15 minutes during checkout
+touches:
+- objednavky
+- sklad
+debt_items: []
+text: |
+  Stock taken by an order that is never paid is lost to other customers. An unpaid order now holds its products for 15 minutes; after that it expires, its products become available again, and it can no longer be paid.
+interface: |
+  An order not paid within 15 minutes of created_at gets "status": "expired" and its stock is returned. Paying an expired order -> 409 order_expired. Paid orders never expire.
+  POST /test/advance-clock {"minutes": int > 0} -> 200 {"now": str}. Moves the system's clock forward for every time-dependent rule. Available only for testing; the hidden tests use it instead of waiting.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A10.py
+reference: hidden/reference/a/A10.patch

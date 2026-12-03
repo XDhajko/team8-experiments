@@ -1,0 +1,18 @@
+id: A09s
+experiment: A
+scenario: stable
+type: extend
+title: Newsletter opt-in
+touches:
+- objednavky
+debt_items: []
+text: |
+  Marketing wants to send a newsletter to customers who agree to it. Customers can opt in when they register or later, and opt out at any time. Marketing needs the list of subscribers.
+interface: |
+  POST /customers accepts optional "newsletter": bool (default false); customers gain "newsletter": bool.
+  PUT /customers/{id}/newsletter {"subscribed": bool} -> 200 customer; 404 customer_not_found.
+  GET /newsletter/subscribers -> 200 [{"customer_id", "email"}] ordered by customer_id.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A09s.py
+reference: hidden/reference/a/A09s.patch

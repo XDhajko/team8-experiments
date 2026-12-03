@@ -1,0 +1,17 @@
+id: B09
+experiment: B
+scenario: calibration
+type: extend
+title: Accounting export with one line per order item
+touches:
+- uctovnictvo
+debt_items:
+- D3
+text: |
+  The accountant's new software needs one line per order item instead of one line per order. The VAT breakdown stays.
+interface: |
+  GET /accounting/export: header becomes reference,line,product_id,quantity,amount_cents,currency,booked_at,net_cents,vat_cents,vat_rate. One row per order item, "line" counting from 1 within the order; amount_cents = quantity x unit price; VAT per row as before. A refund entry gives one row per item with negative amounts. Rows ordered by booked_at, reference, line.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B09.py
+reference: hidden/reference/b/B09.patch

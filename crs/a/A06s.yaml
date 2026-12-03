@@ -1,0 +1,18 @@
+id: A06s
+experiment: A
+scenario: stable
+type: extend
+title: Wishlist
+touches:
+- objednavky
+- katalog
+debt_items: []
+text: |
+  Customers want to save products they might buy later. They can add and remove products on a personal wishlist and see it with current prices and availability.
+interface: |
+  PUT /customers/{id}/wishlist/{product_id} -> 204 (adding twice is fine). DELETE /customers/{id}/wishlist/{product_id} -> 204. 404 customer_not_found / product_not_found.
+  GET /customers/{id}/wishlist -> 200 [{"product_id", "name", "price_cents", "currency", "available"}] ordered by the time of adding.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A06s.py
+reference: hidden/reference/a/A06s.patch

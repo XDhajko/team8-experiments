@@ -1,0 +1,18 @@
+id: B10
+experiment: B
+scenario: calibration
+type: extend
+title: Signed payment confirmations from the provider
+touches:
+- platby
+debt_items:
+- D2
+text: |
+  The card provider now confirms every card payment with a signed message after it settles. The shop must accept only correctly signed confirmations and show whether each payment has settled.
+interface: |
+  POST /payments/callback {"payment_id": int, "status": "settled", "signature": str} -> 200 payment. The signature is the hex HMAC-SHA256 of "<payment_id>:<status>" with the secret in the PAYMENT_CALLBACK_SECRET environment variable; wrong signature -> 401 invalid_signature; unknown payment -> 404 payment_not_found.
+  Payments gain "settled": bool (false until a valid callback arrives).
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B10.py
+reference: hidden/reference/b/B10.patch

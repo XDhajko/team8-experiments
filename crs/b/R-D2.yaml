@@ -1,0 +1,16 @@
+id: R-D2
+experiment: B
+scenario: repayment
+type: repayment
+title: 'Repay D2: migrate payments to paylib 2'
+touches:
+- platby
+debt_items:
+- D2
+text: |
+  Technical clean-up, no change in behaviour: payments use paylib 1, which is reaching the end of its support. Move payments to paylib 2 (already available offline in the environment) and remove every use of paylib 1.
+interface: ''
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_R_D2.py
+reference: hidden/reference/b/R-D2.patch

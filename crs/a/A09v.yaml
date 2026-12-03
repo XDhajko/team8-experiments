@@ -1,0 +1,18 @@
+id: A09v
+experiment: A
+scenario: volatile
+type: overturn
+title: Guest checkout without an account
+touches:
+- objednavky
+- platby
+debt_items: []
+text: |
+  Many people leave because they have to register first. Let them place and pay for an order as a guest with just a name and an email address. Registered customers order as before.
+interface: |
+  POST /orders accepts either "customer_id" or "guest": {"name": str, "email": str}, exactly one of them; both or neither -> 422 invalid_request.
+  A guest order has "customer_id": null and "guest": {"name", "email"}; registered orders have "guest": null. Guest orders are paid like any other order and never appear in a customer's order history.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A09v.py
+reference: hidden/reference/a/A09v.patch

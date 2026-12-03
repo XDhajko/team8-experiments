@@ -1,0 +1,16 @@
+id: A03
+experiment: A
+scenario: both
+type: extend
+title: Order history per customer
+touches:
+- objednavky
+debt_items: []
+text: |
+  Customers want to see all their past orders in one place. Show them newest first, with each order's status and total.
+interface: |
+  GET /customers/{id}/orders -> 200 [order], ordered by created_at descending, then id descending; 404 customer_not_found. Orders have the same shape as GET /orders/{id}.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A03.py
+reference: hidden/reference/a/A03.patch

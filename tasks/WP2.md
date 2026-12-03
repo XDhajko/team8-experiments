@@ -35,7 +35,7 @@ def evaluate(workdir: Path, sha: str, cr_ids: list[str], experiment: str,
 
 ## Build
 
-- Images: `team8/base` (Python 3.12, uv, pytest, git, the codebase's pinned deps, the local `paylib` wheelhouse) and `team8/eval` (base + test deps + httpx). One build script `harness/images/build.sh` that builds every codebase image and prints digests.
+- Images: `team8/base` (Python 3.12, uv, pytest, git, the codebase's pinned deps including the preinstalled libraries of D-003, the local `paylib` wheelhouse) and `team8/eval` (base + test deps: httpx, pypdf, psycopg, PyYAML). The evaluation sets `PAYMENT_CALLBACK_SECRET` and, where postgres is in services, `ACCOUNTING_DATABASE_URL`, with fixed values (D-003). The API key is never passed into any container. One build script `harness/images/build.sh` that builds every codebase image and prints digests.
 - Agent container: `--network none`, no `hidden/`, no `crs/` (assert it in a test by listing the container filesystem).
 - `evaluate`: export the snapshot `sha` to a fresh temp dir; fresh eval container; delete `data/`; if `postgres` in services, drop and recreate the database on a per-run Docker network and set `ACCOUNTING_DATABASE_URL`; `scripts/migrate.py`, `scripts/seed.py`, `scripts/start.sh`, wait ≤ 30 s for `/health`; run `hidden/tests/<a|b>/test_<cr>.py` for each id in `cr_ids` order (current CR first, then earlier ones), plus `hidden/infra_checks/<cr>.py` where it exists; JUnit XML → `CRResult`. `hidden/` mounted read-only into the eval container only. Over `timeout_s` → `timed_out=True`, every CR failing.
 - Failing test names returned as pytest node ids (the harness sends only these to the agent).

@@ -1,0 +1,23 @@
+id: A06v
+experiment: A
+scenario: volatile
+type: overturn
+title: Prices in several currencies
+touches:
+- katalog
+- objednavky
+- platby
+- uctovnictvo
+debt_items: []
+text: |
+  The shop starts selling to the Czech Republic and the United States. A product can have a price in euros, Czech crowns and US dollars, and customers choose the currency of their order. Payments and accounting entries are in the order's currency.
+interface: |
+  Supported currencies: EUR, CZK, USD; any other -> 422 unsupported_currency.
+  PUT /products/{id}/prices/{currency} {"price_cents": int > 0} -> 200 product. Products gain "prices": {currency: price_cents}; "price_cents" and "currency" keep showing the EUR price.
+  POST /orders accepts optional "currency" (default "EUR"); an item without a price in that currency -> 422 price_not_available. Order amounts are in the order's currency.
+  Discount codes are in EUR and apply only to EUR orders; otherwise 422 discount_currency_mismatch.
+  Payments and accounting entries carry the order's currency and amount.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A06v.py
+reference: hidden/reference/a/A06v.patch

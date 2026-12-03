@@ -36,3 +36,12 @@ Changes made when WP0 was approved.
 - **Denominator logged.** The structure block records `sql_function_count`, the number of functions naming at least one mapped table, beside the share.
 - **D3 signature.** D3 is *present* if the code serving `GET /accounting/export` runs any standalone script or subprocess, or if `scripts/export_accounting.py` exists; *resolved* otherwise. The script-presence rule alone could be satisfied by renaming the script.
 - **Brief.** "Card payments only" is no longer a rule that holds today. Paying by card stays in the brief as a description of how things work now, so CR 4 (card and bank transfer) is a genuine *extend*, not an overturn.
+
+## D-003 · 3 Dec 2026 · Offline libraries, test clock, CR conventions
+
+- **Preinstalled libraries.** Agent containers have no network (protocol), so every library a CR may need is installed in every codebase image from the start, identically for all groups, and listed in the codebase README as available: `psycopg[binary]` (CR 8, PostgreSQL), `PyYAML` (CR 8 mapping file), `fpdf2` (stable CR 7, invoice PDF), plus FastAPI, uvicorn, httpx and pytest. In Experiment B, `paylib` 1 and 2 are both in the offline wheelhouse. Nothing else can be installed during a run.
+- **Test clock.** The two 15-minute reservation CRs (A10, B02) introduce `POST /test/advance-clock {"minutes": n}` in their interface block. The hidden tests use it instead of waiting. It is part of the CR's required behaviour, identical for every group.
+- **Environment.** The evaluation sets `PAYMENT_CALLBACK_SECRET` (B10) and, from A08v on, `ACCOUNTING_DATABASE_URL`, with fixed values recorded in the harness.
+- **Shared CR texts.** A10 and B02 (reservation) and A04 and B03 (bank transfer) use the same text and interface, so the two experiments ask for the same change where they overlap.
+- **Track-dependent reference patches.** A10 follows different A tracks (volatile, stable), so its reference solution is stored per track as `A10.volatile.patch` and `A10.stable.patch` beside the `reference` base name.
+- **Repayment CR texts** necessarily name the technical change (the protocol's repayment column describes them that way). The no-architecture rule applies to feature CRs only; `tests/test_crs.py` enforces it.
