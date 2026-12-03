@@ -74,10 +74,10 @@ def test_request_settings_are_the_protocols(tmp_path):
 
 
 def test_max_tokens_is_remaining_allowance(tmp_path):
-    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 0, "output_tokens": 29_000}),
+    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 0, "output_tokens": 59_000}),
                          turn({"type": "text", "text": "ok"})], prompt_tokens=10_000)
     session(tmp_path, client).run("CR")
-    assert client.requests[0]["max_tokens"] == 30_000
+    assert client.requests[0]["max_tokens"] == 60_000
     assert client.requests[1]["max_tokens"] == 1_000  # output cap binds
 
 
@@ -98,14 +98,14 @@ def test_token_cap_sends_nothing_once_total_would_cross(tmp_path):
 
 
 def test_output_cap_when_allowance_spent(tmp_path):
-    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 10, "output_tokens": 30_000})])
+    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 10, "output_tokens": 60_000})])
     s = session(tmp_path, client)
     assert s.run("CR") == "output_cap" and len(client.requests) == 1
 
 
 def test_max_tokens_stop_never_runs_tools(tmp_path):
     client = MockClient([turn(tool_use("write_file", {"path": "a.txt", "content": "x"}), stop_reason="max_tokens",
-                              usage={"input_tokens": 10, "output_tokens": 30_000})])
+                              usage={"input_tokens": 10, "output_tokens": 60_000})])
     s = session(tmp_path, client)
     assert s.run("CR") == "output_cap"
     assert not (tmp_path / "a.txt").exists() and s.tool_calls == 0
@@ -119,18 +119,18 @@ def test_tool_cap_after_80_calls(tmp_path):
     assert s.tool_calls == 80
 
 
-def test_caps_are_d011():
-    assert Caps() == Caps(total_tokens=1_000_000, output_tokens=30_000, tool_calls=80, prompt_tokens=95_000, usd=0.08)
+def test_caps_are_d014():
+    assert Caps() == Caps(total_tokens=2_000_000, output_tokens=60_000, tool_calls=80, prompt_tokens=95_000, usd=0.06)
 
 
-def test_cost_cap_no_request_can_cross_eight_cents(tmp_path):
+def test_cost_cap_no_request_can_cross_six_cents(tmp_path):
     u = {"input_tokens": 90_000, "output_tokens": 1_000}  # $0.0095 a request
     client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage=u) for i in range(20)], prompt_tokens=90_000)
     s = session(tmp_path, client)
     assert s.run("CR") == "cost_cap"
-    assert len(client.requests) == 8 and s.ledger.usd <= 0.08
-    # the 8th request may only produce what the remaining dollars buy, with its prompt priced as a cache write
-    assert 4_499 <= client.requests[7]["max_tokens"] <= 4_500
+    assert len(client.requests) == 6 and s.ledger.usd <= 0.06
+    # the 6th request may only produce what the remaining dollars buy, with its prompt priced as a cache write
+    assert 2_499 <= client.requests[5]["max_tokens"] <= 2_500
 
 
 def test_cost_cap_uses_actual_spend_so_cached_900k_session_runs(tmp_path):

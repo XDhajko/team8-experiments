@@ -3,7 +3,7 @@
 Caps (protocol "Per-CR loop", decision D-011): one ledger, the same as the primary outcome. Before every request
 the prompt is counted with the token-counting endpoint; a prompt over 95,000 tokens is not sent (context_cap), and
 max_tokens is set to the least of: what is left of the 30,000-token output cap (output_cap), of the 1,000,000-token
-total cap (token_cap), and of the $0.08 session cap with the prompt priced at the highest input rate (cost_cap). So
+total cap (token_cap), and of the session's dollar cap with the prompt priced at the highest input rate (cost_cap). So
 no request can cross any of them. At most 80 tool calls (tool_cap). A session that ends its turn without a tool
 call is done; run.py then evaluates and may continue the same session with feedback (same ledger, same caps).
 """
@@ -26,11 +26,11 @@ CACHE_CONTROL = {"type": "ephemeral"}  # automatic caching of the last cacheable
 
 @dataclass(frozen=True)
 class Caps:
-    total_tokens: int = 1_000_000
-    output_tokens: int = 30_000
+    total_tokens: int = 2_000_000
+    output_tokens: int = 60_000
     tool_calls: int = 80
     prompt_tokens: int = 95_000
-    usd: float = 0.08
+    usd: float = 0.06  # D-014
 
 
 # worst case for a prompt's price: every token at the highest input rate (a cache write)

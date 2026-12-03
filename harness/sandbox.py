@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 import uuid
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -102,6 +103,11 @@ class Sandbox:
         self.workdir = workdir
         self._name = name
         self.image_digest = image_digest
+        self._postgres: str | None = None  # container name once a CR requires PostgreSQL (D-015)
+
+    @property
+    def _network(self) -> str:
+        return f"{self._name}-net" if self._postgres else "none"
 
     @classmethod
     def create(cls, run_id: str, codebase: str, workdir: Path) -> "Sandbox":
@@ -131,11 +137,36 @@ class Sandbox:
         sandbox._start()
         return sandbox
 
+    def use_services(self, services: set[str]) -> None:
+        """D-015: from the first CR that requires PostgreSQL, the agent has one for the rest of the run, set up
+        as in the evaluation: an internal per-run network (no internet), reached through ACCOUNTING_DATABASE_URL."""
+        if "postgres" not in services or self._postgres:
+            return
+        from harness.evaluate import POSTGRES_IMAGE  # evaluate imports this module
+        self._postgres = f"{self._name}-postgres"
+        _docker("network", "create", "--internal", self._network, check=True, timeout=30)
+        _docker(
+            "run", "--pull=never", "--detach", "--name", self._postgres, "--network", self._network,
+            "--network-alias", "postgres", "--env", "POSTGRES_USER=team8", "--env", "POSTGRES_PASSWORD=team8",
+            POSTGRES_IMAGE, check=True, timeout=60,
+        )
+        self._reset_database()
+        _remove_container(self._name)
+        self._start()
+
+    def _reset_database(self) -> None:
+        from harness.evaluate import _reset_postgres
+        _reset_postgres(self._postgres, time.monotonic() + 60)
+
     def _start(self) -> None:
+        env = []
+        if self._postgres:
+            from harness.evaluate import DATABASE_URL
+            env = ["--env", "ACCOUNTING_DATABASE_URL=" + DATABASE_URL]
         try:
             _docker(
-                "run", "--detach", "--name", self._name, "--hostname", "workspace", "--network", "none",
-                *_container_options(self.workdir),
+                "run", "--detach", "--name", self._name, "--hostname", "workspace", "--network", self._network,
+                *_container_options(self.workdir), *env,
                 "--mount", _mount(self.workdir / ".git", "/workspace/.git", readonly=True),
                 self.image_digest, "sleep", "infinity", check=True, timeout=30,
             )
@@ -159,10 +190,17 @@ class Sandbox:
         return _git(self.workdir, "rev-parse", "HEAD", capture_output=True, text=True).stdout.strip()
 
     def reset_to(self, sha: str) -> None:
-        self.destroy()
+        _remove_container(self._name)
         _git(self.workdir, "reset", "--hard", sha)
         _git(self.workdir, "clean", "-ffdx")
+        if self._postgres:
+            self._reset_database()  # fixed restoration: empty, like the workspace's own data after the clean
         self._start()
 
     def destroy(self) -> None:
         _remove_container(self._name)
+        if self._postgres:
+            _remove_container(self._postgres)
+            removed = _docker("network", "rm", self._network, timeout=30)
+            if removed.returncode and "not found" not in removed.stderr:
+                removed.check_returncode()

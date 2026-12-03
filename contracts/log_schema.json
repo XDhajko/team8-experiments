@@ -219,7 +219,7 @@
             "infra_error",
             "cost_cap"
           ],
-          "description": "cost_cap: the session's $0.08 dollar cap (D-011)."
+          "description": "cost_cap: the session's dollar cap, $0.06 (D-014)."
         },
         "feedback_rounds": {
           "type": "integer",

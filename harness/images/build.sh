@@ -39,8 +39,13 @@ fi
 
 variants=(a_skeleton b_c0 b_d1only b_d2only b_d3only b_cdebt)
 for variant in "${variants[@]}"; do
-    mkdir "$context/variants/$variant"
+    mkdir -p "$context/variants/$variant/project"
     touch "$context/variants/$variant/paylib.txt"
+    # D-016: the project's dependency files, only to fill the image's uv cache (removed after the build step)
+    cp "$repo/codebases/$variant/pyproject.toml" "$repo/codebases/$variant/uv.lock" "$context/variants/$variant/project/"
+    if [[ -d $repo/codebases/$variant/wheelhouse ]]; then
+        cp -r "$repo/codebases/$variant/wheelhouse" "$context/variants/$variant/project/"
+    fi
     lock="$repo/codebases/$variant/uv.lock"
     if [[ ! -f $lock ]]; then
         echo "Missing $lock. Finish generating the codebases before building images." >&2

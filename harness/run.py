@@ -272,6 +272,8 @@ class Run:
             pending_path.parent.mkdir(exist_ok=True)
             pending_path.write_text(json.dumps([{"kind": k, "ledger": vars(l)} for k, l in failed]))
         ts, started = _now(), time.monotonic()
+        # D-015: services the CRs so far require (this one included) are the agent's from here to the end of the run
+        self.sandbox.use_services({s for c in self.row["steps"][:index] for s in load_cr(c).get("requires_services") or []})
 
         while True:
             session = Session(client=self._client(cr), tools=Tools(self.sandbox), system=self.system, caps=self.cfg.caps)

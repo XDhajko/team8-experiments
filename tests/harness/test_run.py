@@ -33,7 +33,7 @@ def _git(d, *a):
 
 class GitSandbox:
     def __init__(self, workdir, name="x", image_digest="sha256:test"):
-        self.workdir, self.image_digest, self.destroyed = Path(workdir), image_digest, 0
+        self.workdir, self.image_digest, self.destroyed, self.services = Path(workdir), image_digest, 0, []
 
     @classmethod
     def create(cls, run_id, codebase, workdir):
@@ -58,6 +58,9 @@ class GitSandbox:
     def reset_to(self, sha):
         _git(self.workdir, "reset", "-q", "--hard", sha)
         _git(self.workdir, "clean", "-qffdx")
+
+    def use_services(self, services):
+        self.services.append(set(services))
 
     def destroy(self):
         self.destroyed += 1
@@ -151,7 +154,7 @@ def test_earlier_failed_cr_does_not_trigger_feedback(tmp_path):
 
 
 def test_no_feedback_after_a_cap(tmp_path):
-    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 10, "output_tokens": 30_000})])
+    client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 10, "output_tokens": 60_000})])
     c = cfg(tmp_path, client, ScriptedEval(lambda n, crs: {"A01"}))
     Run(row(steps=["A01"]), c).execute()
     out = lines(c, row())[1]["outcome"]
@@ -307,6 +310,33 @@ def test_nothing_identifying_inside_the_agent_container(tmp_path):
     seen = out["tool_events"][0]["output"]
     assert "workspace" in seen  # the probe ran
     assert _leaks(seen, FORBIDDEN_ROW) == [], seen
+
+
+def test_services_start_at_the_first_cr_that_requires_them(tmp_path):
+    run = Run(row(steps=["A07v", "A08v", "A09v"]), cfg(tmp_path, MockClient([done()] * 3)))
+    run.execute()
+    assert run.sandbox.services == [set(), {"postgres"}, {"postgres"}]  # D-015: A08v requires PostgreSQL
+
+
+@pytest.mark.skipif(shutil.which("docker") is None or not _docker_ready(), reason="needs Docker and team8 images")
+def test_agent_postgres_is_reachable_internal_and_cleaned_up(tmp_path):
+    from harness.sandbox import Sandbox, _docker
+    sb = Sandbox.create("x", "a_skeleton", tmp_path / "ws")
+    try:
+        sb.use_services({"postgres"})
+        query = ("python -c \"import os, psycopg; c = psycopg.connect(os.environ['ACCOUNTING_DATABASE_URL']); "
+                 "c.execute('CREATE TABLE t (x int)'); c.commit(); "
+                 "print(c.execute('SELECT count(*) FROM pg_tables WHERE tablename = %s', ['t']).fetchone()[0])\"")
+        assert sb.exec(query).stdout.strip() == "1"
+        internet = sb.exec("python -c \"import socket; socket.create_connection(('1.1.1.1', 443), timeout=3)\"")
+        assert internet.exit_code != 0  # internal network: no route out
+        sb.reset_to(sb.commit("step 1"))  # an infra restart empties the database, as it cleans the workspace
+        assert sb.exec(query).stdout.strip() == "1"
+    finally:
+        sb.destroy()
+    left = _docker("ps", "-a", "--filter", f"name={sb._name}", "-q").stdout + \
+        _docker("network", "ls", "--filter", f"name={sb._name}", "-q").stdout
+    assert left.strip() == ""
 
 
 def test_security_check_source_is_logged(tmp_path, monkeypatch):
