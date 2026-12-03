@@ -4,6 +4,7 @@
 - Contracts in `contracts/` are read-only. If one seems wrong, stop and write the problem in `tasks/WPn_questions.md`; do not work around it.
 - You own only the paths listed in your task. Do not edit anything else, except adding pinned dependencies with `uv add` (test-only ones with `--dev`); the lead resolves lock-file conflicts at merge.
 - Never copy anything from `hidden/` or from `crs/` into `codebases/`, and never make a path under `hidden/` or `crs/` reachable from an agent container.
+- The API key is not in your environment and must never be: no task reads it, and no container the harness starts may receive it (the agent under test runs in Docker without it; only the host-side harness process calls the API).
 - Python 3.12, standard library first. Fixed random seeds. No network in tests. No secrets in code; the API key is read only by `harness/` from `ANTHROPIC_API_KEY`, and no task here needs it.
 - Run `uv run pytest <your test path>`; it must pass. Commit on your branch `wp<n>` in small commits.
 - Finish with a short summary in `tasks/WPn_done.md`: what you built, how the done-when test proves it, anything left open.
