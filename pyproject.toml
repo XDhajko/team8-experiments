@@ -26,3 +26,6 @@ dev = [
     "pytest==8.*",
     "pyyaml==6.*",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "codebases/tests_b"]  # not the copies under results/, mock/, dev/
