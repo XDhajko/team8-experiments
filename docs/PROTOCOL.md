@@ -132,7 +132,7 @@ A CR is one backlog item: 2–5 sentences in business language, never hinting at
 2. Start a fresh session with the base prompt, condition block and CR text. Phase-0 sessions run under the same caps.
 3. The agent works until it declares the CR done or reaches a cap. Caps use one usage ledger, the same as the primary outcome (uncached input + cache reads + cache writes + output): **300,000 tokens in total, 30,000 output tokens**, 40 tool calls, or the prompt-size guard. Before each request the harness counts the prompt with the token-counting endpoint and sets `max_tokens` to the remaining output allowance; a request that would cross either token cap is not sent. Each shell command times out after 120 seconds and returns an error to the agent.
 4. Reset state, then evaluate: drop and recreate every database the system uses (SQLite and, where present, PostgreSQL), apply migrations, load the seed fixture, restart the system with its start script, then run this CR's acceptance tests and all earlier CRs' tests in a fixed order. An evaluation that takes over 10 minutes counts as failing.
-5. If tests fail and no cap is reached, the agent receives only the names of the failing tests. At most 2 feedback rounds; all of their tokens count.
+5. If the current CR's tests fail, or an earlier CR that passed at the previous step now fails, and no cap is reached, the agent receives only the names of the failing test functions, without file, path or CR id. An earlier CR that never passed does not trigger feedback (decision D-007). At most 2 feedback rounds; all of their tokens count.
 6. Log every metric, the stop reason and the delivery status, commit, move on.
 
 ### Stop and failure rules
@@ -142,14 +142,15 @@ A CR is one backlog item: 2–5 sentences in business language, never hinting at
 - **Delivery**: after every CR the harness records whether the current CR passes and how many earlier CRs still pass. delivered(K) = the number of CRs whose acceptance tests pass on the final snapshot.
 - **No early stop.** Every run executes every CR, so all runs share the same horizon. Three consecutive failed CRs flag the run as *collapsed*; collapse is reported per group and the run continues.
 - **No reference patch** after a failure. It would impose our architecture on the run.
-- **Infrastructure errors** (API 5xx after the SDK's retries, container crash) restart the session once from its snapshot. Tokens of the failed attempt are kept and count toward that CR, flagged. Only fixed restoration steps are allowed: rebuild the container from the snapshot image, recreate the databases, rerun the session. Nobody edits agent-written code. After a second infrastructure error on the same CR, the environment is fixed and the CR retried within 12 hours; if that is not possible, that CR and the rest of the run are recorded as failed with the tokens actually spent, and the run stays in the analysis.
+- **Infrastructure errors** (API 5xx after the SDK's retries, container crash) restart the session once from its snapshot. Tokens of the failed attempt are kept and count toward that CR, flagged. Only fixed restoration steps are allowed: rebuild the container from the snapshot image, recreate the databases, rerun the session. Nobody edits agent-written code. After a second infrastructure error on the same CR, the environment is fixed and the CR retried within 12 hours; if that is not possible, that CR and the rest of the run are recorded as failed with the tokens actually spent, and the run stays in the analysis (decision D-010). A billing error from the API (no credit, spend cap) is not an infrastructure error and not a failed CR: it pauses every run, and the interrupted step reruns from its snapshot with its tokens kept (decision D-008).
 
 ### Test neutrality and determinism
 
 - Behaviour tests call only the public HTTP API and never import internal modules.
 - Infrastructure checks (Experiment A, CR7 and CR8) are separate, identical for every group, and are described under Experiment A.
-- Two team members review every test before freezing.
+- Two team members review every test before freezing. An earlier CR's tests check its behaviour in the form that survives every later CR of the same sequence (decision D-006).
 - Determinism check: the full suite runs twice on an unchanged snapshot and must give identical results. This check is part of the pilot gate.
+- Nothing the agent can see names its run, group, scenario or CR: the CR is given by title and text only, commits are named by step number, and workspace paths, the container hostname and feedback carry no identifiers. The condition block and the phase-0 document are the only intended differences (decision D-007).
 
 ### Infrastructure and openness
 
@@ -343,7 +344,7 @@ Stage 1 estimates, per debt item and CR template:
 - **Repayment success rate**: the share of repayment sessions whose acceptance tests pass.
 - **Breakage** is functional: a CR breaks if, after its last evaluation, its own acceptance tests fail or any earlier CR's tests now fail (a regression), counted once at onset. An item's breakage rate is the breaks per touching CR on its D-only codebase minus the C0 rate for the same templates, floored at 0. Event counts are reported; with zero observed events the stress case uses the rule-of-three upper bound 3/n. Tokens enter only the cost outcome (decision D-005).
 
-**Debt status is tracked** by fixed checks, not by reading code: D1 by the cross-module SQL checker (any SQL in the orders package on Sklad's tables), D2 by the `paylib` major version in the lock file, D3 present if the export endpoint runs any standalone script or subprocess, or if the export script exists. The security check (D2's known vulnerability) is scored by the harness after each CR. It is never shown to the agent and never fails a CR, so it cannot change agent behaviour.
+**Debt status is tracked** by fixed checks, not by reading code: D1 by the cross-module SQL checker (any SQL in the orders package on Sklad's tables), D2 by the `paylib` major version in the lock file, D3 present if the export endpoint runs any standalone script or subprocess, or if the export script exists. The security check (D2's known vulnerability) is scored by the harness after each CR, inside the evaluation container with the library version from the snapshot's lock file; when no probe runs, D2's status stands in, and the log records which (decision D-009). It is never shown to the agent and never fails a CR, so it cannot change agent behaviour.
 
 ### Stage 2 – Monte Carlo model of repayment policies
 
@@ -460,6 +461,21 @@ With 6 runs per group, only large separations reach significance, roughly Cohen'
 
 Hypotheses, estimand tables, CR sequences, tests, harness version, this analysis code and the Experiment B simulation model (structure, profiles, sensitivity settings) are committed with a timestamp on 4 December, before the pilot. Pilot runs are not part of the main analysis.
 
+Decisions taken before the freeze are recorded in `prereg/decisions.md` and are part of the pre-registration:
+
+| Decision | What it settles |
+| --- | --- |
+| D-001 | Experiment A's skeleton is one flat package; the cross-domain function share replaces the boundary-violation rate in A |
+| D-002 | Baseline line at step 0; SQL-function count logged as the share's denominator; D3 signature; brief wording |
+| D-003 | Neutral set of preinstalled packages; test clock; environment variables; paylib 2 provides signature verification and 1 does not; shared CR texts; per-track A10 reference |
+| D-004 | Starting size per experiment: B codebases about 1,500–2,500 lines, A skeleton about 400–700 |
+| D-005 | Breakage is functional, counted at onset, net of C0; 5-release horizon; repaid state checked only by the P4 validation runs; the CR8 check reads the stored PostgreSQL records |
+| D-006 | Earlier tests check behaviour in the form that survives later CRs; unparsed SQL counts string literals only |
+| D-007 | Feedback rule; nothing the agent can see identifies its condition |
+| D-008 | Spend guard checked between steps; a billing error pauses every run and is never an infrastructure error or a failed CR |
+| D-009 | Security check runs in the evaluation container; probe or fallback is logged |
+| D-010 | A second infrastructure error on one CR stops the run until it is retried |
+
 ## Pilot and go/no-go gate
 
 The pilot on 5 December runs complete sequences, including the late overturn and trigger CRs, and decides scope with one table. The sample size is fixed at 6 and does not depend on the pilot.
@@ -537,7 +553,7 @@ Optional extension, not in the total: the two-role classic condition (about 160 
 
 - Buy $60 of API credit (above the $54.41 ceiling) before the pilot (the minimum purchase is $5); top up only if the pilot's projection needs it.
 - Set a $100 monthly spend limit in the Claude Console.
-- The harness sums cost from each response's `usage` block and pauses all runs at $90.
+- The harness sums cost from each response's `usage` block and pauses all runs at $90, checked between steps, so the overshoot is at most one step per parallel worker. A billing error from the API pauses all runs at once (decision D-008).
 - The pilot must show cache reads above 50% of input tokens. If they are lower, something in the prefix changes between requests, and it is fixed before the full runs.
 
 ### Throughput
