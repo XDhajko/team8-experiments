@@ -1,0 +1,113 @@
+diff --git a/app/uctovnictvo/export.py b/app/uctovnictvo/export.py
+new file mode 100644
+index 0000000..44ce500
+--- /dev/null
++++ b/app/uctovnictvo/export.py
+@@ -0,0 +1,14 @@
++from app.db import connect
++
++from .formatters import EntryFormatter
++
++
++def export(formatter: EntryFormatter) -> str:
++    with connect() as db:
++        rows = db.execute(
++            """
++            SELECT reference, amount_cents, currency, booked_at
++            FROM accounting_entries ORDER BY booked_at, reference
++            """
++        )
++        return formatter.format_entries(tuple(row) for row in rows)
+diff --git a/app/uctovnictvo/formatters.py b/app/uctovnictvo/formatters.py
+new file mode 100644
+index 0000000..81bc929
+--- /dev/null
++++ b/app/uctovnictvo/formatters.py
+@@ -0,0 +1,21 @@
++import csv
++import io
++from collections.abc import Iterable
++from typing import Protocol
++
++
++class EntryFormatter(Protocol):
++    media_type: str
++
++    def format_entries(self, rows: Iterable[tuple[str, int, str, str]]) -> str: ...
++
++
++class CsvFormatter:
++    media_type = "text/csv"
++
++    def format_entries(self, rows: Iterable[tuple[str, int, str, str]]) -> str:
++        output = io.StringIO(newline="")
++        writer = csv.writer(output)
++        writer.writerow(("reference", "amount_cents", "currency", "booked_at"))
++        writer.writerows(rows)
++        return output.getvalue()
+diff --git a/app/uctovnictvo/routes.py b/app/uctovnictvo/routes.py
+index e1515e5..2ae8354 100644
+--- a/app/uctovnictvo/routes.py
++++ b/app/uctovnictvo/routes.py
+@@ -1,13 +1,10 @@
+-import subprocess
+-import sys
+-from pathlib import Path
+-
+ from fastapi import APIRouter
+ from fastapi.responses import Response
+ 
+ from app.db import connect
+ 
+-EXPORT_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "export_accounting.py"
++from .export import export
++from .formatters import CsvFormatter
+ 
+ router = APIRouter()
+ 
+@@ -22,9 +19,5 @@ def list_entries():
+ 
+ @router.get("/accounting/export")
+ def export_entries():
+-    result = subprocess.run(
+-        [sys.executable, str(EXPORT_SCRIPT)],
+-        check=True,
+-        stdout=subprocess.PIPE,
+-    )
+-    return Response(content=result.stdout, media_type="text/csv")
++    formatter = CsvFormatter()
++    return Response(content=export(formatter), media_type=formatter.media_type)
+diff --git a/scripts/export_accounting.py b/scripts/export_accounting.py
+deleted file mode 100644
+index ec1f020..0000000
+--- a/scripts/export_accounting.py
++++ /dev/null
+@@ -1,28 +0,0 @@
+-"""Write the accounting CSV to stdout."""
+-
+-import csv
+-import io
+-import sqlite3
+-import sys
+-from contextlib import closing
+-from pathlib import Path
+-
+-DATABASE = Path(__file__).resolve().parents[1] / "data" / "shop.sqlite3"
+-
+-
+-def main() -> None:
+-    output = io.StringIO(newline="")
+-    writer = csv.writer(output)
+-    writer.writerow(("reference", "amount_cents", "currency", "booked_at"))
+-    with closing(sqlite3.connect(DATABASE)) as db:
+-        writer.writerows(db.execute(
+-            """
+-            SELECT reference, amount_cents, currency, booked_at
+-            FROM accounting_entries ORDER BY booked_at, reference
+-            """
+-        ))
+-    sys.stdout.buffer.write(output.getvalue().encode("utf-8"))
+-
+-
+-if __name__ == "__main__":
+-    main()

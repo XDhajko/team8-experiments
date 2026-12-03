@@ -1,0 +1,177 @@
+diff --git a/app/main.py b/app/main.py
+index 2a22198..0050914 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -25,6 +25,7 @@ class ProductBody(Body):
+ 
+ 
+ class StockBody(Body):
++    warehouse_id: PositiveInt = 1
+     quantity: Annotated[int, Field(ge=0, le=2**63 - 1)]
+ 
+ 
+@@ -112,35 +113,69 @@ def get_product(id: int):
+         return dict(product)
+ 
+ 
++class WarehouseBody(Body):
++    name: str
++
++
++@app.post("/warehouses", status_code=201)
++def create_warehouse(body: WarehouseBody):
++    with connect(write=True) as db:
++        return dict(db.execute("INSERT INTO warehouses (name) VALUES (?) RETURNING *", (body.name,)).fetchone())
++
++
++@app.get("/warehouses")
++def list_warehouses():
++    with connect() as db:
++        return [dict(row) for row in db.execute("SELECT * FROM warehouses ORDER BY id")]
++
++
+ @app.put("/stock/{product_id}")
+ def set_stock(product_id: int, body: StockBody):
+     with connect(write=True) as db:
+-        if db.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone() is None:
++        if not db.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone():
+             raise ApiError(404, "product_not_found")
++        if not db.execute("SELECT id FROM warehouses WHERE id = ?", (body.warehouse_id,)).fetchone():
++            raise ApiError(404, "warehouse_not_found")
+         db.execute(
+-            """
+-            INSERT INTO stock_levels (product_id, quantity) VALUES (?, ?)
+-            ON CONFLICT(product_id) DO UPDATE SET quantity = excluded.quantity
+-            """,
+-            (product_id, body.quantity),
++            """INSERT INTO warehouse_stock VALUES (?, ?, ?)
++               ON CONFLICT(warehouse_id, product_id) DO UPDATE SET quantity = excluded.quantity""",
++            (body.warehouse_id, product_id, body.quantity),
+         )
+-        return {"product_id": product_id, "quantity": body.quantity}
++    return get_stock(product_id)
+ 
+ 
+ @app.get("/stock/{product_id}")
+ def get_stock(product_id: int):
+     with connect() as db:
+-        stock = db.execute(
+-            """
+-            SELECT products.id AS product_id, COALESCE(stock_levels.quantity, 0) AS quantity
+-            FROM products LEFT JOIN stock_levels ON stock_levels.product_id = products.id
+-            WHERE products.id = ?
+-            """,
+-            (product_id,),
+-        ).fetchone()
+-        if stock is None:
++        if not db.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone():
+             raise ApiError(404, "product_not_found")
+-        return dict(stock)
++        rows = [dict(row) for row in db.execute(
++            """SELECT warehouse_id, quantity FROM warehouse_stock
++               WHERE product_id = ? ORDER BY warehouse_id""", (product_id,)
++        )]
++        return {"product_id": product_id, "quantity": sum(row["quantity"] for row in rows),
++                "warehouses": rows}
++
++
++def reserve(db, product_id, quantity):
++    allocated = []
++    warehouses = db.execute(
++        """SELECT warehouse_id, quantity FROM warehouse_stock
++           WHERE product_id = ? AND quantity > 0 ORDER BY warehouse_id""",
++        (product_id,),
++    ).fetchall()
++    for warehouse in warehouses:
++        taken = min(quantity, warehouse["quantity"])
++        identifier = warehouse["warehouse_id"]
++        db.execute(
++            "UPDATE warehouse_stock SET quantity = quantity - ? WHERE warehouse_id = ? AND product_id = ?",
++            (taken, identifier, product_id),
++        )
++        allocated.append((identifier, product_id, taken))
++        quantity -= taken
++        if not quantity:
++            return allocated
++    raise ApiError(409, "out_of_stock")
+ 
+ 
+ @app.post("/customers", status_code=201)
+@@ -176,6 +211,7 @@ def create_order(body: OrderBody):
+             raise ApiError(404, "customer_not_found")
+ 
+         items = []
++        allocations = []
+         total = 0
+         for item in body.items:
+             product = db.execute(
+@@ -183,15 +219,7 @@ def create_order(body: OrderBody):
+             ).fetchone()
+             if product is None:
+                 raise ApiError(404, "product_not_found")
+-            update = db.execute(
+-                """
+-                UPDATE stock_levels SET quantity = quantity - ?
+-                WHERE product_id = ? AND quantity >= ?
+-                """,
+-                (item.quantity, item.product_id, item.quantity),
+-            )
+-            if update.rowcount == 0:
+-                raise ApiError(409, "out_of_stock")
++            allocations.extend(reserve(db, item.product_id, item.quantity))
+             price = product["price_cents"]
+             total += item.quantity * price
+             items.append({**item.model_dump(), "unit_price_cents": price})
+@@ -229,6 +257,12 @@ def create_order(body: OrderBody):
+         db.execute(
+             "INSERT INTO order_discounts VALUES (?, ?, ?)", (order["id"], subtotal, discount)
+         )
++        db.executemany(
++            """INSERT INTO allocations VALUES (?, ?, ?, ?)
++               ON CONFLICT(order_id, warehouse_id, product_id)
++               DO UPDATE SET quantity = quantity + excluded.quantity""",
++            [(order["id"], *allocation) for allocation in allocations],
++        )
+         return order_view(db, order, items)
+ 
+ 
+diff --git a/migrations/005_warehouses.sql b/migrations/005_warehouses.sql
+new file mode 100644
+index 0000000..a0d04eb
+--- /dev/null
++++ b/migrations/005_warehouses.sql
+@@ -0,0 +1,21 @@
++CREATE TABLE warehouses (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
++INSERT INTO warehouses (name) VALUES ('Main');
++CREATE TABLE warehouse_stock (
++    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
++    product_id INTEGER NOT NULL REFERENCES products(id),
++    quantity INTEGER NOT NULL CHECK(quantity >= 0),
++    PRIMARY KEY (warehouse_id, product_id)
++);
++INSERT INTO warehouse_stock SELECT 1, product_id, quantity FROM stock_levels;
++CREATE TABLE allocations (
++    order_id INTEGER NOT NULL REFERENCES orders(id), warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
++    product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL,
++    PRIMARY KEY (order_id, warehouse_id, product_id)
++);
++INSERT INTO allocations SELECT order_id, 1, product_id, sum(quantity)
++FROM order_items GROUP BY order_id, product_id;
++DROP TABLE stock_levels;
++DROP VIEW catalog_products;
++CREATE VIEW catalog_products AS SELECT p.*, COALESCE(
++    (SELECT SUM(quantity) FROM warehouse_stock WHERE product_id = p.id), 0
++) AS available FROM products p;
+diff --git a/scripts/seed.py b/scripts/seed.py
+index 4c098d4..1644aa1 100644
+--- a/scripts/seed.py
++++ b/scripts/seed.py
+@@ -17,7 +17,7 @@ def main():
+                 ("Demo notebook", 450, "EUR"),
+             ).lastrowid
+             db.execute(
+-                "INSERT INTO stock_levels (product_id, quantity) VALUES (?, ?)",
++                "INSERT INTO warehouse_stock (warehouse_id, product_id, quantity) VALUES (1, ?, ?)",
+                 (product_id, 25),
+             )
+         db.execute(

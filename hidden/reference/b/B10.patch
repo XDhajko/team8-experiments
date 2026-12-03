@@ -1,0 +1,89 @@
+diff --git a/app/platby/migrations/012_settlement.sql b/app/platby/migrations/012_settlement.sql
+new file mode 100644
+index 0000000..80660c7
+--- /dev/null
++++ b/app/platby/migrations/012_settlement.sql
+@@ -0,0 +1,2 @@
++ALTER TABLE payments ADD COLUMN settled INTEGER NOT NULL DEFAULT 0;
++UPDATE payments SET settled = 1 WHERE method = 'bank_transfer' AND status IN ('succeeded', 'refunded');
+diff --git a/app/platby/repository.py b/app/platby/repository.py
+index f5a4282..2b6b11f 100644
+--- a/app/platby/repository.py
++++ b/app/platby/repository.py
+@@ -20,7 +20,7 @@ def insert_payment(
+         """,
+         (order_id, method, status, amount_cents, currency, created_at, transfer_reference),
+     ).fetchone()
+-    return dict(row)
++    return payment_view(row)
+ 
+ 
+ def list_payments(db: sqlite3.Connection, order_id: int) -> list[dict]:
+@@ -31,4 +31,8 @@ def list_payments(db: sqlite3.Connection, order_id: int) -> list[dict]:
+         """,
+         (order_id,),
+     )
+-    return [dict(row) for row in rows]
++    return [payment_view(row) for row in rows]
++
++
++def payment_view(row):
++    return {**row, "settled": bool(row["settled"])}
+diff --git a/app/platby/routes.py b/app/platby/routes.py
+index 91e1f20..24de723 100644
+--- a/app/platby/routes.py
++++ b/app/platby/routes.py
+@@ -1,4 +1,7 @@
++import os
+ from typing import Literal
++
++import paylib
+ from uuid import uuid4
+ 
+ from fastapi import APIRouter
+@@ -7,7 +10,7 @@ from app.config import timestamp
+ from app.db import connect
+ from app.objednavky.api import expire_orders, get_order_summary, mark_paid, reference
+ from app.uctovnictvo.api import record_entry
+-from app.web import ApiError, Body
++from app.web import ApiError, Body, PositiveInt
+ 
+ from app.objednavky.repository import list_order_items
+ 
+@@ -98,10 +101,10 @@ def confirm_transfer(body: TransferBody):
+             raise ApiError(409, "order_expired")
+         if order["status"] in {"paid", "refunded"}:
+             raise ApiError(409, "already_paid")
+-        payment = db.execute("UPDATE payments SET status = 'succeeded' WHERE id = ? RETURNING *",
++        payment = db.execute("UPDATE payments SET status = 'succeeded', settled = 1 WHERE id = ? RETURNING *",
+                              (payment["id"],)).fetchone()
+         record_payment(db, payment, timestamp())
+-        return dict(payment)
++        return repository.payment_view(payment)
+ 
+ 
+ @router.post("/orders/{id}/refund")
+@@ -120,3 +123,23 @@ def refund_order(id: int):
+         return {**order, "status": "refunded", "reference": reference(id),
+                 "items": list_order_items(db, id),
+                 "refund": {"amount_cents": order["total_cents"], "status": "succeeded"}}
++
++
++class CallbackBody(Body):
++    payment_id: PositiveInt
++    status: Literal["settled"]
++    signature: str
++
++
++@router.post("/payments/callback")
++def settle_payment(body: CallbackBody):
++    message = f"{body.payment_id}:{body.status}".encode()
++    secret = os.environ.get("PAYMENT_CALLBACK_SECRET")
++    if secret is None or not paylib.verify_signature(message, body.signature, secret.encode()):
++        raise ApiError(401, "invalid_signature")
++    with connect(write=True) as db:
++        payment = db.execute("UPDATE payments SET settled = 1 WHERE id = ? RETURNING *",
++                             (body.payment_id,)).fetchone()
++        if payment is None:
++            raise ApiError(404, "payment_not_found")
++        return repository.payment_view(payment)

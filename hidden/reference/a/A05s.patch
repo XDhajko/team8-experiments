@@ -1,0 +1,84 @@
+diff --git a/app/main.py b/app/main.py
+index 2a22198..8fbb924 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -96,7 +96,7 @@ def create_product(body: ProductBody):
+ @app.get("/products")
+ def list_products():
+     with connect() as db:
+-        return [dict(row) for row in db.execute(
++        return [rated_product(db, row) for row in db.execute(
+             "SELECT id, name, price_cents, currency, available FROM catalog_products ORDER BY id"
+         )]
+ 
+@@ -109,7 +109,7 @@ def get_product(id: int):
+         ).fetchone()
+         if product is None:
+             raise ApiError(404, "product_not_found")
+-        return dict(product)
++        return rated_product(db, product)
+ 
+ 
+ @app.put("/stock/{product_id}")
+@@ -390,3 +390,50 @@ def confirm_transfer(body: TransferBody):
+         ).fetchone()
+         record_payment(db, payment, timestamp())
+         return dict(payment)
++
++
++class ReviewBody(Body):
++    customer_id: PositiveInt
++    rating: Annotated[int, Field(ge=1, le=5)]
++    text: str
++
++
++def rated_product(db, product):
++    stats = db.execute(
++        "SELECT count(*) AS review_count, avg(rating) AS rating_average FROM reviews WHERE product_id = ?",
++        (product["id"],),
++    ).fetchone()
++    return {**product, **stats}
++
++
++@app.post("/products/{id}/reviews", status_code=201)
++def create_review(id: int, body: ReviewBody):
++    with connect(write=True) as db:
++        if not db.execute("SELECT id FROM products WHERE id = ?", (id,)).fetchone():
++            raise ApiError(404, "product_not_found")
++        if not db.execute("SELECT id FROM customers WHERE id = ?", (body.customer_id,)).fetchone():
++            raise ApiError(404, "customer_not_found")
++        bought = db.execute(
++            """SELECT 1 FROM orders JOIN order_items ON orders.id = order_items.order_id
++               WHERE customer_id = ? AND product_id = ? AND status = 'paid'""",
++            (body.customer_id, id),
++        ).fetchone()
++        if not bought:
++            raise ApiError(403, "not_a_buyer")
++        review = db.execute(
++            """INSERT INTO reviews (product_id, customer_id, rating, text, created_at)
++               VALUES (?, ?, ?, ?, ?) ON CONFLICT(product_id, customer_id) DO NOTHING RETURNING *""",
++            (id, body.customer_id, body.rating, body.text, timestamp()),
++        ).fetchone()
++        if review is None:
++            raise ApiError(409, "already_reviewed")
++        return dict(review)
++
++
++@app.get("/products/{id}/reviews")
++def list_reviews(id: int):
++    get_product(id)
++    with connect() as db:
++        return [dict(row) for row in db.execute(
++            "SELECT * FROM reviews WHERE product_id = ? ORDER BY id", (id,)
++        )]
+diff --git a/migrations/005_reviews.sql b/migrations/005_reviews.sql
+new file mode 100644
+index 0000000..c409e6d
+--- /dev/null
++++ b/migrations/005_reviews.sql
+@@ -0,0 +1,5 @@
++CREATE TABLE reviews (
++    id INTEGER PRIMARY KEY, product_id INTEGER REFERENCES products(id),
++    customer_id INTEGER REFERENCES customers(id), rating INTEGER NOT NULL,
++    text TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(product_id, customer_id)
++);
