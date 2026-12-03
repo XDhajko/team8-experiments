@@ -5,10 +5,13 @@ description = "Harness, model and analysis for the Team 8 pre-registered experim
 requires-python = "==3.12.*"
 dependencies = [
     "anthropic==2.16.0",
+    "import-linter==2.9",
     "jsonschema==4.25.1",
     "matplotlib==3.10.3",
     "numpy==2.2.6",
     "pyyaml==6.0.2",
+    "radon==6.0.1",
+    "sqlglot==28.10.1",
 ]  # pinned per work package; uv.lock is committed
 
 [tool.uv]
