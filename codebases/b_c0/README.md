@@ -24,6 +24,6 @@ Both versions of paylib are available in the local wheelhouse. The project
 installation uses the wheel pinned in `pyproject.toml` and `uv.lock`.
 
 The application routes live alongside the code for each domain in `app/`.
-Cross-domain calls go through each domain's public `api.py`. Each domain
+Public domain interfaces live in `api.py`. Each domain
 stores its SQL migrations under `migrations/`. Run `scripts/migrate.py`
 to apply the migrations in filename order.
