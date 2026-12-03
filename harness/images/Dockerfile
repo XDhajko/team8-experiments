@@ -11,6 +11,8 @@ ENV VIRTUAL_ENV=/opt/team8 \
     UV_OFFLINE=1 \
     UV_FIND_LINKS=/opt/wheelhouse \
     PATH=/opt/team8/bin:$PATH
+# login shells (the agent's commands run in `bash -lc`) reset PATH in /etc/profile: keep the project environment first
+RUN echo 'export PATH=/opt/team8/bin:$PATH' > /etc/profile.d/team8.sh
 RUN uv venv /opt/team8 \
     && env -u UV_OFFLINE uv pip install -r /tmp/requirements.txt \
     && chmod -R a+rwX /opt/team8
