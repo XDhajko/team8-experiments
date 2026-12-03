@@ -47,3 +47,7 @@ Changes made when WP0 was approved.
 - **Review changes of 3 Dec.** B06 became refunds for paid orders only (goods shipped, no stock return; debt D2 only), because unpaid orders are already handled by B02's expiry. Stock given back returns to the warehouses it came from (A05v, B05). A backordered order does not expire until it moves to pending_payment (B08). Negative accounting amounts get VAT on the absolute value, negated (B04).
 - **Track-dependent reference patches.** A10 follows different A tracks (volatile, stable), so its reference solution is stored per track as `A10.volatile.patch` and `A10.stable.patch` beside the `reference` base name.
 - **Repayment CR texts** necessarily name the technical change (the protocol's repayment column describes them that way). The no-architecture rule applies to feature CRs only; `tests/test_crs.py` enforces it.
+
+## D-004 · 3 Dec 2026 · "System under study" applies per experiment
+
+Raised by the WP3 worker. The protocol's "System under study" said every domain is a package with a public `api`, and that the code starts at about 1,500–2,500 lines. Both describe the Experiment B codebases. The same section calls Experiment A's starting point "one minimal skeleton", and D-001 makes it one flat package. The protocol text now says so: B codebases have five domain packages and 1,500–2,500 lines; the A skeleton implements only the brief's core flows in one flat package, about 400–700 lines. A larger A skeleton would mean adding code the brief does not ask for, which would itself shape the bundles' starting point.

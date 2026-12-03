@@ -109,8 +109,8 @@ Both experiments run on one harness: a small e-shop, frozen CR sequences, one fr
 ### System under study
 
 - The e-shop from both presentations: **Katalóg, Objednávky, Platby, Sklad**, plus an **Účtovníctvo export** (needed for D3).
-- Stack: Python 3.12, FastAPI, SQLite by default, pytest. Each domain is a package with a declared public `api` package and a declared list of owned tables.
-- Size: about 1,500–2,500 lines at the start.
+- Stack: Python 3.12, FastAPI, SQLite by default, pytest. In the Experiment B codebases each domain is a package with a declared public `api` package and a declared list of owned tables. Experiment A's skeleton is one flat package, so module boundaries are what the bundles decide (decision D-001); tables are mapped to domains from the brief.
+- Size at the start: about 1,500–2,500 lines for the Experiment B codebases; Experiment A's minimal skeleton implements only the brief's core flows, about 400–700 lines (decision D-004).
 - Starting points. Experiment A: one minimal skeleton plus a one-page domain brief, identical for all groups. Experiment B: C0 (clean), C-debt (D1–D3 seeded), and three single-debt variants (D1-only, D2-only, D3-only). All five pass the same test suite.
 
 ### Change requests
