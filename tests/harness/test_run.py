@@ -341,6 +341,25 @@ def test_agent_postgres_is_reachable_internal_and_cleaned_up(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("docker") is None or not _docker_ready(), reason="needs Docker and team8 images")
+def test_agent_commands_that_kill_processes_are_failed_commands_not_infra(tmp_path):
+    from harness.sandbox import Sandbox
+    sb = Sandbox.create("x", "a_skeleton", tmp_path / "ws")  # D-019
+    try:
+        r = sb.exec("kill -TERM $PPID; kill -INT $PPID; kill -HUP $PPID; sleep 1; echo alive")
+        assert r.exit_code == 0 and "alive" in r.stdout, r  # catchable signals: the supervisor survives
+        r = sb.exec("kill -KILL $PPID; sleep 5")
+        assert r.exit_code == 137 and "stopped together" in r.stderr, r  # a failed command, no exception
+        assert sb.exec("echo still").stdout.strip() == "still"
+        # killing the container's own process stops the container: restarted on the same workspace
+        r = sb.exec("for p in /proc/[0-9]*; do grep -qa '^sleep' $p/cmdline 2>/dev/null && kill -KILL ${p#/proc/}; "
+                    "done; sleep 10")
+        assert r.exit_code >= 128, r
+        assert sb.exec("echo back; test -d /workspace/app && echo files").stdout.split() == ["back", "files"]
+    finally:
+        sb.destroy()
+
+
+@pytest.mark.skipif(shutil.which("docker") is None or not _docker_ready(), reason="needs Docker and team8 images")
 def test_uv_lock_works_offline_after_a_dependency_change(tmp_path):
     from harness.sandbox import Sandbox
     sb = Sandbox.create("x", "b_cdebt", tmp_path / "ws")  # D-016: the image's uv cache, no network
