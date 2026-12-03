@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Harness, model and analysis for the Team 8 pre-registered experiments"
 requires-python = "==3.12.*"
 dependencies = [
+    "anthropic==2.16.0",
     "jsonschema==4.25.1",
     "matplotlib==3.10.3",
     "numpy==2.2.6",
