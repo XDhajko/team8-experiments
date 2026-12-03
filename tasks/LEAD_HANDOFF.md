@@ -2,11 +2,18 @@
 
 You are the lead from BUILD_PLAN 7.1. Read `docs/PROTOCOL.md`, `docs/BUILD_PLAN.md` and `prereg/decisions.md` first.
 
-## State on 3 Dec 2026
+## State on 3 Dec 2026, evening
 
-- **WP0 done and approved** (commit `fdd2b6c`), with the review changes recorded as D-002. Contracts are frozen; changes need the owner's approval.
-- **Decided**: Experiment A skeleton is one flat package (D-001); the cross-domain function share replaces the boundary-violation rate in A and is logged with `sql_function_count`, with a baseline line at step 0 (D-002). Protocol doc updated to match (RQ-A3, structural indicators, Table A1, debt-status rules, Ford et al., threats table) and re-exported to `docs/PROTOCOL.md`.
-- **Task files** for WP2, WP3, WP4, WP5, WP7, WP8, WP9, WP10 in `tasks/`, plus `tasks/_common.md` and `tasks/launch.sh`. Workers not started yet.
+- WP0 approved (D-002); CR texts approved (`f5ae0c8`); decisions D-001 to D-006 in `prereg/decisions.md`.
+- Merged on main: WP1 agent loop, WP2 sandbox/evaluation, WP3 A skeleton, WP4 B codebases, WP5 hidden tests and reference patches, WP6 prompts, WP7 checkers, WP8 fidelity/taxonomy, WP9 analysis, WP10 model, WP11 orchestrator and matrices.
+- Images: `harness/images/build.sh` (rebuild after any change under `codebases/`).
+
+## Running
+
+- Mock (no API, no cost): `uv run python -m harness.orchestrate matrices/pilot.yaml --mock --parallel 10`. Output under `mock/results/`.
+- Real: `scripts/with_key.sh uv run python -m harness.orchestrate matrices/pilot.yaml --parallel 10 [--spend-limit 18]`. Output under `results/`: `<run_id>.jsonl` (one line per session), `transcripts/<run_id>/<n>.json`, `workspaces/`, `state/` (COMPLETE markers, pending infra attempts, `spend.jsonl`).
+- Rerunning the same command resumes: finished runs are skipped, unfinished ones continue at their first step without a log line. `paused` = spend limit reached; `blocked` = second infrastructure error on one step (fix, then rerun within 12 h).
+- Regenerate matrices only through `matrices/make_matrices.py` (a test checks they match).
 
 ## Server
 
@@ -17,9 +24,7 @@ You are the lead from BUILD_PLAN 7.1. Read `docs/PROTOCOL.md`, `docs/BUILD_PLAN.
 
 ## Next, in order
 
-1. On the server: `uv sync`, `uv run pytest tests` (7 pass), check Docker, `codex --version`.
-2. Start wave 1: `tasks/launch.sh WP3 WP7 WP8 WP9 WP10`, and WP2 with `SANDBOX=danger-full-access tasks/launch.sh WP2` (needs the Docker socket). Logs in `tasks/logs/`.
-3. Yourself: WP1 (agent loop, `--mock` first), WP6 (prompts), then draft all 28 CR texts in `crs/` per `contracts/cr_schema.json` for the owner's approval (BUILD_PLAN 5.1 has the B calibration list).
-4. WP4 when WP3 is merged; WP5 when the CR texts are approved.
-5. Review each worker branch against its done-when test and the contracts before merging; reject edits outside the package's paths.
-6. Use `--mock` for everything until M2 (real smoke run, 4 Dec 09:00). The API key is in `ANTHROPIC_API_KEY` on the server; only `harness/` reads it.
+1. M2 (4 Dec 09:00, owner's go-ahead): one real Haiku run of 2 CRs; check cost, cache-read share (> 50% of input) and the request settings in the log.
+2. Owner: approve prompts (`prompts/`, 4 Dec 12:00); teammates: neutrality review of `hidden/REVIEW.md` (14:00–17:00).
+3. M3: full mock pilot clean, fidelity sheet generated from mock logs (19:00).
+4. WP12: hash manifest, tag `prereg-2026-12-04`, export the protocol to `prereg/`.
