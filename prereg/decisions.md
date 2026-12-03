@@ -51,3 +51,10 @@ Changes made when WP0 was approved.
 ## D-004 · 3 Dec 2026 · "System under study" applies per experiment
 
 Raised by the WP3 worker. The protocol's "System under study" said every domain is a package with a public `api`, and that the code starts at about 1,500–2,500 lines. Both describe the Experiment B codebases. The same section calls Experiment A's starting point "one minimal skeleton", and D-001 makes it one flat package. The protocol text now says so: B codebases have five domain packages and 1,500–2,500 lines; the A skeleton implements only the brief's core flows in one flat package, about 400–700 lines. A larger A skeleton would mean adding code the brief does not ask for, which would itself shape the bundles' starting point.
+
+## D-005 · 3 Dec 2026 · Pre-freeze clarifications raised by the workers (WP5, WP9, WP10)
+
+- **Breakage is functional, not token-based.** A CR breaks if, after its last evaluation, its own acceptance tests fail or any earlier CR's tests now fail (a regression), counted once at onset. An item's breakage rate = breaks per touching CR on its D-only codebase minus the C0 rate for the same templates, floored at 0. The rule-of-three stress case stays for zero events. Tokens enter only the cost outcome. **Reason:** the protocol named a token margin but never set it, and a token threshold would double-count cost as an incident.
+- **Horizon: 5 releases everywhere.** Stage 1 and validation measure 10 CRs = 5 releases of 2, so the simulation horizon, H-B2 and Table B2 use release 5 (was 6). Everything stays inside the measured range, as the protocol promised.
+- **Repaid state.** Zero excess after a successful repayment is checked only in aggregate, by the C-debt × P4 validation runs (the CRs after R-D1 and R-D2); otherwise it is assumed. No new sessions.
+- **CR 8 check.** The protocol follows the approved CR A08v: the infrastructure check inspects the records stored in the company PostgreSQL table against the paid orders; the export stays covered by the HTTP tests. The CR schema's `contract` description now says the CR makes the protocol's contract precise (description text only; owner-approved).

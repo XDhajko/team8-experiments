@@ -4,6 +4,12 @@ Context: PROTOCOL "Measurements", "Experiment A" (hypotheses, runs and outputs),
 
 You own: `analysis/analysis.py`, `analysis/power_sim.py`, `analysis/synthetic.py`, `tests/analysis/test_analysis.py`.
 
+## Answers to your questions (owner and lead, 3 Dec; D-005)
+
+- **Horizon:** 5 releases of 2 CRs everywhere: simulation, H-B2, Table B2 (cum(5)) and validation (Table B3, H-B5) all use the same 10-CR, 5-release horizon.
+- **Breakage:** functional. A CR breaks if after its last evaluation its own acceptance tests fail or any earlier CR's tests now fail, counted once at onset. Item rate = breaks per touching CR on the D-only codebase minus the C0 rate for the same templates, floored at 0; rule-of-three (3/n) stress case for zero events. Read it from `outcome.cr_passed` and `outcome.regressions` in the logs. Tokens are only cost.
+- **Repaid state:** checked only in aggregate by the C-debt × P4 validation runs; otherwise an assumption. No stage-1 data for it.
+
 ## Build
 
 - Read `results/*.jsonl` (validate each line against `log_schema.json`). Compute cum(K), L_r, S_r, G_r (Theil–Sen), delivered(K), collapsed runs, the baseline and CR 10 cross-domain function share.
