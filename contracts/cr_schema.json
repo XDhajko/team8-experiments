@@ -5,29 +5,79 @@
   "description": "The agent receives only text, interface and contract (where not null). Every other field is harness- or analysis-only and is never shown to the agent.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "experiment", "scenario", "type", "title", "touches", "debt_items", "text", "interface", "contract", "requires_services", "hidden_tests", "reference"],
+  "required": [
+    "id",
+    "experiment",
+    "scenario",
+    "type",
+    "title",
+    "touches",
+    "debt_items",
+    "text",
+    "interface",
+    "contract",
+    "requires_services",
+    "hidden_tests",
+    "reference"
+  ],
   "properties": {
     "id": {
       "type": "string",
       "pattern": "^(A0[1-4]|A0[5-9][vs]|A10|B0[1-9]|B10|R-D[1-3])$",
       "description": "A01-A04 and A10 shared by both scenarios; A05v-A09v volatile, A05s-A09s stable; B01-B10 calibration; R-D1..R-D3 repayment."
     },
-    "experiment": {"enum": ["A", "B"]},
+    "experiment": {
+      "enum": [
+        "A",
+        "B"
+      ]
+    },
     "scenario": {
-      "enum": ["both", "volatile", "stable", "calibration", "repayment"],
+      "enum": [
+        "both",
+        "volatile",
+        "stable",
+        "calibration",
+        "repayment"
+      ],
       "description": "A: both | volatile | stable. B: calibration | repayment."
     },
-    "type": {"enum": ["extend", "overturn", "trigger", "repayment"]},
-    "title": {"type": "string", "maxLength": 80, "description": "Short label for logs and tables. Not shown to the agent."},
+    "type": {
+      "enum": [
+        "extend",
+        "overturn",
+        "trigger",
+        "repayment"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Short label for logs and tables. Not shown to the agent."
+    },
     "touches": {
       "type": "array",
-      "items": {"enum": ["katalog", "objednavky", "platby", "sklad", "uctovnictvo"]},
+      "items": {
+        "enum": [
+          "katalog",
+          "objednavky",
+          "platby",
+          "sklad",
+          "uctovnictvo"
+        ]
+      },
       "uniqueItems": true,
       "description": "Domains expected to change. Analysis only."
     },
     "debt_items": {
       "type": "array",
-      "items": {"enum": ["D1", "D2", "D3"]},
+      "items": {
+        "enum": [
+          "D1",
+          "D2",
+          "D3"
+        ]
+      },
       "uniqueItems": true,
       "description": "B only: debt items this CR touches (calibration) or repays (repayment). Empty in A. Analysis only."
     },
@@ -41,12 +91,19 @@
       "description": "External behaviour only: HTTP paths, JSON fields, status codes, error codes, following contracts/http_api.md conventions. Never internal design. Empty string if the CR adds no new external behaviour (e.g. repayment CRs)."
     },
     "contract": {
-      "type": ["string", "null"],
-      "description": "Non-null only for A07v (lifecycle contract) and A08v (mapping contract), copied verbatim from the protocol."
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Non-null only for A07v (lifecycle contract) and A08v (mapping contract). The CR makes the protocol's contract precise; the protocol's CR 7 and CR 8 paragraphs point to the CR for the exact wording (D-005)."
     },
     "requires_services": {
       "type": "array",
-      "items": {"enum": ["postgres"]},
+      "items": {
+        "enum": [
+          "postgres"
+        ]
+      },
       "uniqueItems": true,
       "description": "Extra containers this CR introduces. Services accumulate: once a CR in a run requires postgres, every later step in that run gets it too."
     },
@@ -61,7 +118,10 @@
       "description": "Reference solution as a git patch, applied in sequence on the reference track. Shared CRs A01-A04 and A10 have one patch per scenario track (A10.volatile.patch, A10.stable.patch) when the tracks differ."
     },
     "infra_check": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^hidden/infra_checks/[A-Za-z0-9_-]+\\.py$",
       "description": "A07v and A08v only: the infrastructure acceptance check, run after the HTTP tests and identically for every bundle."
     }

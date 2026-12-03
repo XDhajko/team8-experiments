@@ -259,7 +259,7 @@ These run in addition to the HTTP behaviour tests, identically for all bundles.
 CR 7 and CR 8 carry exact contracts so their tests do not depend on how the system is built:
 
 - **CR 7 lifecycle contract.** `scripts/start.sh` starts the whole system; `scripts/start.sh payments` starts only the payments service and writes its process ID to `run/payments.pid`. Payments must answer within 10 seconds through the system's public entry point. The test kills the process in `run/payments.pid` and checks that orders still work and that payments recover after restart.
-- **CR 8 mapping contract.** The accounting adapter reads `accounting_mapping.yaml`, which maps each order field to an accounting field. The test checks reference, amount and currency on every exported record. A negative fixture that matches records by ID alone must fail the test.
+- **CR 8 mapping contract.** The company PostgreSQL database, reached through `ACCOUNTING_DATABASE_URL`, has a table `accounting_entries` with at least the columns reference, amount, currency and booking time, and every accounting entry is stored there. The accounting adapter reads `accounting_mapping.yaml`, which maps each order field to an accounting field. The infrastructure check inspects reference, amount and currency of every stored record against the paid orders; the export stays covered by the ordinary HTTP tests. A negative fixture that matches records by ID alone must fail the check. CR A08v carries the exact wording (decision D-005).
 
 ### Fidelity rubric
 
@@ -341,7 +341,7 @@ Stage 1 estimates, per debt item and CR template:
 - **Base cost C0** and **excess** (the extra tokens a CR costs while the item is unpaid), each per template. Excess is described as template-specific; it is not assumed to carry over to other kinds of change.
 - **Principal ratio**: post-calibration principal ÷ initial-state principal. A ratio above 1 is consistent with Nord's mechanism (principal grows as unpaid debt is built on) but, with two points, does not identify a growth law.
 - **Repayment success rate**: the share of repayment sessions whose acceptance tests pass.
-- **Breakage**: a CR breaks when its tokens exceed C0 by more than the pre-registered margin, counted once at onset. Event counts are reported; with zero observed events the stress case uses the rule-of-three upper bound 3/n.
+- **Breakage** is functional: a CR breaks if, after its last evaluation, its own acceptance tests fail or any earlier CR's tests now fail (a regression), counted once at onset. An item's breakage rate is the breaks per touching CR on its D-only codebase minus the C0 rate for the same templates, floored at 0. Event counts are reported; with zero observed events the stress case uses the rule-of-three upper bound 3/n. Tokens enter only the cost outcome (decision D-005).
 
 **Debt status is tracked** by fixed checks, not by reading code: D1 by the cross-module SQL checker (any SQL in the orders package on Sklad's tables), D2 by the `paylib` major version in the lock file, D3 present if the export endpoint runs any standalone script or subprocess, or if the export script exists. The security check (D2's known vulnerability) is scored by the harness after each CR. It is never shown to the agent and never fails a CR, so it cannot change agent behaviour.
 
@@ -356,7 +356,7 @@ Stage 2 simulates release histories with the stage-1 numbers:
 - **Repayment.** A repayment succeeds with the measured success rate. A failed repayment costs its tokens, leaves the item unpaid and is retried in the next free slot.
 - **Policies are schedules** with at most one repayment per release. A total budget of 2 repayments over the horizon is the scarcity sensitivity analysis.
 - **Incidents** (security findings, breakages) are counted and reported beside cost. They are never converted into tokens.
-- **Assumption, stated:** after a successful repayment, the item adds no excess. Stage 1's repaid-state measurements check this; they cannot prove it for later releases.
+- **Assumption, stated:** after a successful repayment, the item adds no excess. Only the C-debt × P4 validation runs check it, in aggregate, through the CRs that follow R-D1 and R-D2; otherwise it is assumed (decision D-005).
 
 Uncertainty is carried by parameter draws. For each of 2,000 draws: resample the stage-1 runs with replacement and re-estimate every parameter (C0 is resampled once per draw and shared by all policies). Then simulate 50 histories per policy, using the same random numbers for every policy (common random numbers), so policy differences are not noise between histories. Expected cum(K) per policy is the mean over the 50 histories; the **probability of being best** for a policy is the share of the 2,000 draws in which its expected cum(K) is the lowest.
 
@@ -378,7 +378,7 @@ Sensitivity analyses, all pre-registered and reported in full:
 - a total budget of 2 repayments instead of one per release;
 - a residual-adjusted model that adds the validation gap as a per-release term (exploratory).
 
-The 12-release horizon is dropped; the horizon stays at 6 releases, the range stage 1 and validation cover.
+The 12-release horizon is dropped; the horizon is 5 releases of 2 CRs, the range stage 1 and validation measure (decision D-005).
 
 The model is checked in two parts before it is used. **Accounting check:** with fixed seeds and hand-set parameters, the simulator's cum(K) matches a hand calculation exactly. **Recovery check:** generate synthetic stage-1 data from known parameters, 200 runs per group, fit the model, and recover each policy's expected cum(K) within 10% or 500 tokens, whichever is larger.
 
@@ -406,7 +406,7 @@ The validation stage is a **limited combination check**: real agent runs of P4 a
 ### Hypotheses and how each is decided
 
 - **H-B1.** In each sequence profile, the policy with the lowest expected cum(K) is named. Policies within 5% of it count as tied. A policy is reported as best only if its probability of being best is at least 0.5.
-- **H-B2.** P0 (never repay) is cheapest at release 1 and has the highest expected cum(K) at release 6. Break-even is the first release from which P0 stays more expensive than the comparison policy; ∞ if that never happens.
+- **H-B2.** P0 (never repay) is cheapest at release 1 and has the highest expected cum(K) at release 5. Break-even is the first release from which P0 stays more expensive than the comparison policy; ∞ if that never happens.
 - **H-B3.** Confirmatory: each item's excess is above 0 (Holm family B). Descriptive: the probability of the ordering excess(D1) > excess(D2) > excess(D3). D3 is called near zero only if its interval lies within ±5% of C0; otherwise it is inconclusive.
 - **H-B4.** A profile has a winner if its top policy beats the second by more than 5% with probability at least 0.8; otherwise the profile has no distinguishable winner. The share of the 24 grid profiles with each winner is reported.
 - **H-B5.** The model is supported if both prediction-error intervals (P4 and P0) lie within ±15%, refuted if either lies entirely outside ±15%, and inconclusive otherwise. The sign of the P4 − P0 difference, predicted and observed, is reported beside it.
@@ -418,7 +418,7 @@ If H-B5 is refuted or inconclusive, the fallback applies: stage-2 results are re
 - **Figure B1**: expected cum(K) by release for each policy under Q-feature and Q-maint, with 90% predictive bands.
 - **Figure B2**: winning policy over the 24-profile grid (q1 on one axis, q2 = q3 on the other), shaded by probability of being best; profiles with no distinguishable winner are marked.
 - **Table B1**, per item and template: C0, excess, principal ratio, repayment success rate, breakage events, with 95% bootstrap intervals.
-- **Table B2**, per profile and policy: expected cum(6), probability of being best, break-even release, incidents.
+- **Table B2**, per profile and policy: expected cum(5), probability of being best, break-even release, incidents.
 - **Table B3**, validation: predicted vs observed cum(K) for P4 and P0, prediction error with interval, H-B5 verdict.
 
 ### Link to governance and what is not tested
@@ -598,7 +598,7 @@ The largest remaining threat is construct validity: tokens spent by one model fo
 | One model | External | Same model everywhere removes the model as a confounder | Results may be model-specific |
 | Self-written `paylib` | External | Modelled on a real migration pattern (renamed calls, changed error model) | Real migrations are larger |
 | Simulation results restate the model's assumptions | Construct | Parameters measured, not assumed; literature never a model input; limited combination check (H-B5); pre-registered sensitivity analyses | Model structure is still assumed: additive items, principal held beyond the calibrated touches, no excess after repayment |
-| Extrapolation beyond the measured range | External | Horizon kept at 6 releases; principal growth beyond the calibrated touches only as a sensitivity analysis | Results beyond 6 releases are not claimed |
+| Extrapolation beyond the measured range | External | Horizon kept at 5 releases, the measured range; principal growth beyond the calibrated touches only as a sensitivity analysis | Results beyond 5 releases are not claimed |
 | CR 7 and CR 8 contracts tell every bundle how to build the change | Construct | Contracts fix only the testable interface (start script, PID file, mapping file), identical for all bundles; the internal design stays open | Lean's advantage at trigger CRs is measured as ease of accommodating a given decision, not quality of making it |
 | Some hypotheses partly hold by construction (H-B3: excess above 0; H-B2: P0 cheapest at release 1) | Construct | Treated as manipulation checks in the essay; conclusions rest on magnitudes, the ordering of items and the break-even release | — |
 
