@@ -11,8 +11,8 @@
     "properties": {
       "run_id": {
         "type": "string",
-        "pattern": "^(pilot-)?[AB]-[a-z0-9_]+-[a-z0-9_]+-r[0-9]+$",
-        "description": "<experiment>-<scenario>-<group>-r<rep>, prefixed with pilot- for pilot runs. Unique across all matrices."
+        "pattern": "^(pilot-|dev-)?[AB]-[a-z0-9_]+-[a-z0-9_]+-r[0-9]+$",
+        "description": "<experiment>-<scenario>-<group>-r<rep>, prefixed with pilot- for pilot runs and dev- for development runs (D-013). Unique across all matrices."
       },
       "experiment": {"enum": ["A", "B"]},
       "group": {

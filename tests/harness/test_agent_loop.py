@@ -133,6 +133,20 @@ def test_cost_cap_no_request_can_cross_eight_cents(tmp_path):
     assert 4_499 <= client.requests[7]["max_tokens"] <= 4_500
 
 
+def test_cost_cap_uses_actual_spend_so_cached_900k_session_runs(tmp_path):
+    # 10 requests of 90K, mostly cache reads: actual spend about $0.013. Pricing all 900K at the worst
+    # rate would be $0.1125 and stop the session; only the next prompt may be priced pessimistically.
+    u = {"input_tokens": 500, "cache_read_input_tokens": 88_000, "cache_creation_input_tokens": 1_000,
+         "output_tokens": 500}
+    client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage=u) for i in range(9)]
+                        + [turn({"type": "text", "text": "Done."}, usage=u)], prompt_tokens=89_500)
+    s = session(tmp_path, client)
+    assert s.run("CR") == "done"
+    assert s.ledger.total == 900_000 and s.ledger.usd < 0.014
+    assert 900_000 * 0.125e-6 > Caps().usd  # the naive rule would have stopped it
+    assert all(r["max_tokens"] > 20_000 for r in client.requests)  # cost never bound max_tokens
+
+
 def test_feedback_continues_same_session_and_ledger(tmp_path):
     client = MockClient([turn({"type": "text", "text": "first"}), turn({"type": "text", "text": "fixed"})])
     s = session(tmp_path, client)

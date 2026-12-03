@@ -61,6 +61,7 @@ def main(argv=None) -> int:
     ap.add_argument("matrix", type=Path)
     ap.add_argument("--parallel", type=int, default=10)
     ap.add_argument("--mock", action="store_true", help="scripted fake model: no API calls, no cost")
+    ap.add_argument("--dev", action="store_true", help="D-013 development runs (dev- ids): results under dev/")
     ap.add_argument("--spend-limit", type=float, default=90.0)
     ap.add_argument("--only", nargs="*", help="run_ids to execute (default: all)")
     args = ap.parse_args(argv)
@@ -68,7 +69,10 @@ def main(argv=None) -> int:
     rows = load_matrix(args.matrix)
     if args.only:
         rows = [r for r in rows if r["run_id"] in set(args.only)]
-    root = REPO / "mock" if args.mock else REPO  # mock results never mix with real ones
+    if {r["run_id"].startswith("dev-") for r in rows} - {args.dev}:
+        raise SystemExit("--dev takes only dev- runs, and dev- runs need --dev")
+    # mock and development results never mix with real ones
+    root = REPO / "mock" if args.mock else REPO / "dev" if args.dev else REPO
     spend_file = RunConfig(root=root).spend_file
     todo = [r for r in rows if not (root / "results/state" / r["run_id"] / "COMPLETE").exists()]
     pause = root / "results/state/PAUSED"
