@@ -1,23 +1,23 @@
-# HTTP API spec (frozen with WP0)
+# HTTP API
 
-Every endpoint that exists in **C0** and in the **Experiment A skeleton** at release 0. All five B codebases expose exactly this API; the seeded debt changes only how it is built. Hidden tests call only these endpoints, plus endpoints introduced by the `interface` blocks of earlier CRs in the same run.
+The endpoints the shop offers today.
 
 ## Conventions
 
 - JSON in and out (`Content-Type: application/json`), except `GET /accounting/export`, which returns CSV.
 - IDs are positive integers assigned by the system. Tests use only IDs they received from the API.
-- Money is an integer number of cents plus a three-letter currency code. At release 0 the only currency is `EUR`.
+- Money is an integer number of cents plus a three-letter currency code. The only currency is `EUR`.
 - Errors: a 4xx status with body `{"error": "<code>"}`. Codes are lower snake case and listed per endpoint. `422` with `{"error": "invalid_request"}` for any malformed body.
 - Timestamps are ISO 8601 UTC strings.
 - Lists are returned as a JSON array, ordered by `id` ascending unless an endpoint says otherwise.
 
-## Runtime conventions (harness and tests depend on these)
+## Runtime conventions
 
-- `scripts/start.sh` starts the whole system in the background, writes each process ID to `run/<name>.pid`, and exits 0 once started. The harness then waits up to 30 seconds for `GET /health` to return 200.
+- `scripts/start.sh` starts the whole system in the background, writes each process ID to `run/<name>.pid`, and exits 0 once started. `GET /health` returns 200 within 30 seconds of the start.
 - `scripts/stop.sh` stops every process listed in `run/*.pid`.
-- `scripts/migrate.py` creates or updates every schema; `scripts/seed.py` loads the demo fixture. Hidden tests never depend on seeded rows.
+- `scripts/migrate.py` creates or updates every schema; `scripts/seed.py` loads the demo fixture. Tests never depend on seeded rows.
 - The public entry point listens on `127.0.0.1:${PORT:-8000}`. Tests read it from `BASE_URL`.
-- SQLite database files live under `data/`. The evaluation resets state by deleting `data/` and, where `ACCOUNTING_DATABASE_URL` is set, dropping and recreating that PostgreSQL database, then running migrate and seed.
+- SQLite database files live under `data/`. Deleting `data/`, then running migrate and seed, gives a fresh system.
 
 ## Health
 
@@ -84,4 +84,3 @@ entry = `{"id": int, "reference": str, "amount_cents": int, "currency": str, "bo
 
 - A successful payment creates exactly one entry whose `reference` is the order's reference and whose amount and currency are the payment's.
 - The export is UTF-8 CSV with header `reference,amount_cents,currency,booked_at` and one row per entry, ordered by `booked_at` then `reference`.
-- In C0 the export is produced by a module behind a formatter interface. In the D3-only and C-debt codebases the endpoint runs the standalone `scripts/export_accounting.py` and returns its output. The response is byte-identical in both.

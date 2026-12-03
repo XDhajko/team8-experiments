@@ -91,7 +91,7 @@ def test_token_cap_sends_nothing_once_total_would_cross(tmp_path):
     # usage input equals the counted prompt, as on the real API
     u = {"input_tokens": 92_000, "output_tokens": 2_000}
     client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage=u) for i in range(5)], prompt_tokens=92_000)
-    s = session(tmp_path, client)
+    s = session(tmp_path, client, caps=Caps(total_tokens=300_000))
     assert s.run("CR") == "token_cap"
     assert len(client.requests) == 3 and s.ledger.total == 282_000
     assert client.requests[2]["max_tokens"] == 300_000 - 188_000 - 92_000  # total cap binds, not output
@@ -111,11 +111,26 @@ def test_max_tokens_stop_never_runs_tools(tmp_path):
     assert not (tmp_path / "a.txt").exists() and s.tool_calls == 0
 
 
-def test_tool_cap_after_40_calls(tmp_path):
-    client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}")) for i in range(41)], prompt_tokens=1_000)
+def test_tool_cap_after_80_calls(tmp_path):
+    client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage={"input_tokens": 100, "output_tokens": 10})
+                         for i in range(81)], prompt_tokens=1_000)
     s = session(tmp_path, client)
     assert s.run("CR") == "tool_cap"
-    assert s.tool_calls == 40
+    assert s.tool_calls == 80
+
+
+def test_caps_are_d011():
+    assert Caps() == Caps(total_tokens=1_000_000, output_tokens=30_000, tool_calls=80, prompt_tokens=95_000, usd=0.08)
+
+
+def test_cost_cap_no_request_can_cross_eight_cents(tmp_path):
+    u = {"input_tokens": 90_000, "output_tokens": 1_000}  # $0.0095 a request
+    client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage=u) for i in range(20)], prompt_tokens=90_000)
+    s = session(tmp_path, client)
+    assert s.run("CR") == "cost_cap"
+    assert len(client.requests) == 8 and s.ledger.usd <= 0.08
+    # the 8th request may only produce what the remaining dollars buy, with its prompt priced as a cache write
+    assert 4_499 <= client.requests[7]["max_tokens"] <= 4_500
 
 
 def test_feedback_continues_same_session_and_ledger(tmp_path):

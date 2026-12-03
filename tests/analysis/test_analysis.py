@@ -132,3 +132,14 @@ def test_power_and_pilot_projection(tmp_path):
     assert report["gate_5_pass"]
     for planned, throttled, hours in ((801, False, .1), (792, True, .1), (792, False, .2)):
         assert not project_cost(runs, planned, sustained_429=throttled, elapsed_hours=hours)["gate_5_pass"]
+
+
+def test_cap_gate_per_group():
+    from types import SimpleNamespace as NS
+    from analysis.power_sim import cap_gate
+
+    def run(group, stops):
+        return NS(identity={"group": group}, sessions=[{"outcome": None}] + [{"outcome": {"stop_reason": s}} for s in stops])
+    ok = cap_gate([run("lean", ["done"] * 10), run("bduf", ["done"] * 9 + ["token_cap"])])
+    assert ok["gate_caps_pass"] and ok["cap_share_by_group"]["bduf"] == 0.1
+    assert not cap_gate([run("agile", ["done"] * 8 + ["cost_cap", "tool_cap"])])["gate_caps_pass"]

@@ -204,7 +204,8 @@
         "regressions",
         "infra_restarts",
         "eval_seconds",
-        "eval_timed_out"
+        "eval_timed_out",
+        "phase0_code_change"
       ],
       "properties": {
         "stop_reason": {
@@ -215,8 +216,10 @@
             "output_cap",
             "context_cap",
             "feedback_exhausted",
-            "infra_error"
-          ]
+            "infra_error",
+            "cost_cap"
+          ],
+          "description": "cost_cap: the session's $0.08 dollar cap (D-011)."
         },
         "feedback_rounds": {
           "type": "integer",
@@ -267,6 +270,10 @@
         "eval_timed_out": {
           "type": "boolean",
           "description": "Evaluation exceeded 10 minutes; counts as failing."
+        },
+        "phase0_code_change": {
+          "type": ["boolean", "null"],
+          "description": "Phase 0 only: true if the session changed any file outside docs/ (the prompt forbids code changes; read by the fidelity sheet). null for CR steps."
         }
       }
     },

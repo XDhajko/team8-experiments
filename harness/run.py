@@ -84,8 +84,8 @@ def system_prompt(row: dict) -> str:
 
 
 def cr_message(cr: dict) -> str:
-    # no CR id: ids reveal scenario (A05v) and repayment (R-D1)
-    parts = [f"# Change request: {cr['title']}", cr["text"].strip()]
+    # no CR id and no title: ids reveal the scenario (A05v), titles name the debt item ("Repay D1") (D-007)
+    parts = [cr["text"].strip()]
     if cr.get("interface"):
         parts.append("## Interface\n\n" + cr["interface"].strip())
     if cr.get("contract"):
@@ -308,7 +308,10 @@ class Run:
 
         outcome = {"stop_reason": stop, "feedback_rounds": rounds, "cr_passed": None, "failing_tests": [],
                    "earlier_passing": 0, "earlier_total": 0, "delivered_so_far": 0,
-                   "regressions": 0, "infra_restarts": sum(k == "infra" for k, _ in failed), "eval_seconds": 0.0, "eval_timed_out": False}
+                   "regressions": 0, "infra_restarts": sum(k == "infra" for k, _ in failed), "eval_seconds": 0.0,
+                   "eval_timed_out": False,
+                   "phase0_code_change": None if cr_id else any(
+                       not p.startswith("docs/") for p in _git(self.workdir, "diff", "--name-only", before, after).split())}
         if ev:
             outcome.update({
                 "cr_passed": cr_id in passed,

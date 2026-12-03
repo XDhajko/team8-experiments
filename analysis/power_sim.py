@@ -95,6 +95,21 @@ def project_cost(pilot_runs, planned_sessions, *, sustained_429, elapsed_hours=N
             "gate_5_pass": projected_usd <= 80 and projected_hours <= 24 and not sustained_429}
 
 
+CAP_STOPS = {"tool_cap", "token_cap", "output_cap", "context_cap", "cost_cap"}
+
+
+def cap_gate(pilot_runs, limit=0.10):
+    """Gate criterion (D-011): a cap ends at most 10% of sessions in every group."""
+    by_group = {}
+    for run in pilot_runs:
+        for session in run.sessions:
+            if session["outcome"] is not None:
+                n, capped = by_group.get(run.identity["group"], (0, 0))
+                by_group[run.identity["group"]] = n + 1, capped + (session["outcome"]["stop_reason"] in CAP_STOPS)
+    shares = {group: capped / n for group, (n, capped) in sorted(by_group.items())}
+    return {"cap_share_by_group": shares, "gate_caps_pass": all(v <= limit for v in shares.values())}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -118,6 +133,7 @@ def main():
         default = MAIN_SESSIONS[args.experiment] if args.experiment else sum(MAIN_SESSIONS.values())
         result = project_cost(pilot, default if args.planned_sessions is None else args.planned_sessions,
                               elapsed_hours=args.elapsed_hours, sustained_429=args.sustained_429)
+        result.update(cap_gate(pilot))
     print(json.dumps(result, indent=2))
 
 

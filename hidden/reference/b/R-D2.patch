@@ -59,7 +59,7 @@ index 61c012e..fe9cba3 100644
 +version = "2.0.0"
 +source = { path = "wheelhouse/paylib-2.0.0-py3-none-any.whl" }
  wheels = [
--    { filename = "paylib-1.0.0-py3-none-any.whl", hash = "sha256:4b6635cadda55df76dea2767f8da07ee37fc93558c5759ff4fb0cc174b2934b2" },
+-    { filename = "paylib-1.0.0-py3-none-any.whl", hash = "sha256:51706b8ceb61c6a53fd4738b50ba6a4a5f7d37d7f5935de01441579bfe26a69f" },
 +    { filename = "paylib-2.0.0-py3-none-any.whl", hash = "sha256:87b907d998f79b71802d148d0ad8a9e250b51044f8fdd47a319bf34513315b3a" },
  ]
  

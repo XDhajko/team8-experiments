@@ -270,6 +270,9 @@ def generate_sheet(log_path, repo, root):
                                   for _, old, new in changes)
                     result = {True: "pass" if updated else "fail",
                               False: "not_applicable", None: "inconclusive"}[qualifies]
+                elif rule == "docs_only":  # logged by the harness from the phase-0 diff
+                    result = {True: "fail", False: "pass", None: "inconclusive"}[
+                        (steps[step].get("outcome") or {}).get("phase0_code_change")]
                 elif rule == "trigger_record":
                     result = trigger_record(repo, before, after, changes, docs, phase_docs,
                                             step, identity["scenario"].lower())

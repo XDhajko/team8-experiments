@@ -1,9 +1,10 @@
 """One agent session (WP1): prompts, tools, caps and the usage ledger.
 
-Caps (protocol "Per-CR loop"): one ledger, the same as the primary outcome. Before every request the prompt is
-counted with the token-counting endpoint; a prompt over 95,000 tokens is not sent (context_cap), and max_tokens
-is set to what is left of the 30,000-token output cap and of the 300,000-token total cap, so no request can cross
-either (output_cap / token_cap). At most 40 tool calls (tool_cap). A session that ends its turn without a tool
+Caps (protocol "Per-CR loop", decision D-011): one ledger, the same as the primary outcome. Before every request
+the prompt is counted with the token-counting endpoint; a prompt over 95,000 tokens is not sent (context_cap), and
+max_tokens is set to the least of: what is left of the 30,000-token output cap (output_cap), of the 1,000,000-token
+total cap (token_cap), and of the $0.08 session cap with the prompt priced at the highest input rate (cost_cap). So
+no request can cross any of them. At most 80 tool calls (tool_cap). A session that ends its turn without a tool
 call is done; run.py then evaluates and may continue the same session with feedback (same ledger, same caps).
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 
 import anthropic
 
-from harness.ledger import SessionLedger
+from harness.ledger import PRICE_PER_MTOK, SessionLedger
 from harness.tools import TOOLS, Tools, changed, snapshot
 
 MODEL = "claude-haiku-5-5"
@@ -25,10 +26,16 @@ CACHE_CONTROL = {"type": "ephemeral"}  # automatic caching of the last cacheable
 
 @dataclass(frozen=True)
 class Caps:
-    total_tokens: int = 300_000
+    total_tokens: int = 1_000_000
     output_tokens: int = 30_000
-    tool_calls: int = 40
+    tool_calls: int = 80
     prompt_tokens: int = 95_000
+    usd: float = 0.08
+
+
+# worst case for a prompt's price: every token at the highest input rate (a cache write)
+_INPUT_WORST = max(PRICE_PER_MTOK["uncached_input"], PRICE_PER_MTOK["cache_write"], PRICE_PER_MTOK["cache_read"]) / 1e6
+_OUTPUT = PRICE_PER_MTOK["output"] / 1e6
 
 
 class InfraError(Exception):
@@ -117,15 +124,16 @@ class Session:
             if prompt > self.caps.prompt_tokens:
                 self.stop_reason = "context_cap"
                 break
-            out_left = self.caps.output_tokens - self.ledger.output
-            total_left = self.caps.total_tokens - self.ledger.total - prompt
-            if out_left <= 0:
-                self.stop_reason = "output_cap"
+            left = {  # dict order breaks ties: output, then total, then cost
+                "output_cap": self.caps.output_tokens - self.ledger.output,
+                "token_cap": self.caps.total_tokens - self.ledger.total - prompt,
+                "cost_cap": int((self.caps.usd - self.ledger.usd - prompt * _INPUT_WORST) / _OUTPUT),
+            }
+            binding = min(left, key=left.get)
+            if left[binding] <= 0:
+                self.stop_reason = binding
                 break
-            if total_left <= 0:
-                self.stop_reason = "token_cap"
-                break
-            msg = self._request(min(out_left, total_left))
+            msg = self._request(left[binding])
             self.ledger.add(msg.usage)
             self.messages.append({"role": "assistant", "content": msg.content})
 
@@ -134,7 +142,7 @@ class Session:
                 self.stop_reason = "done"
             elif msg.stop_reason == "max_tokens":
                 # never run tools from a turn cut off mid-output
-                self.stop_reason = "output_cap" if self.ledger.output >= self.caps.output_tokens else "token_cap"
+                self.stop_reason = binding
             elif msg.stop_reason == "pause_turn":
                 continue
             else:
