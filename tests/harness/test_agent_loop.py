@@ -73,6 +73,27 @@ def test_request_settings_are_the_protocols(tmp_path):
     assert client.count_calls[0]["model"] == kw["model"]
 
 
+def test_tool_result_clearing_is_server_side_d017(tmp_path):
+    client = MockClient([turn(tool_use("run_shell", {"command": f"echo {i}"}, id=f"t{i}"), cleared=c)
+                         for i, c in enumerate([None, (5, 31_000), (5, 31_000), (9, 45_000)])]
+                        + [turn({"type": "text", "text": "Done."}, cleared=(9, 45_000))])
+    s = session(tmp_path, client)
+    assert s.run("CR") == "done"
+    cm = {"edits": [{"type": "clear_tool_uses_20250919", "trigger": {"type": "input_tokens", "value": 60_000},
+                     "clear_at_least": {"type": "input_tokens", "value": 30_000},
+                     "keep": {"type": "tool_uses", "value": 6}}]}
+    for kw in client.requests + client.count_calls:  # the guard counts the prompt as the API will send it
+        assert kw["context_management"] == cm and kw["betas"] == ["context-management-2025-06-27"]
+    assert s.clearings == 2 and s.tokens_cleared == 45_000  # the same cleared set again is not a new clearing
+    assert [e["cleared_tool_uses"] for e in s.transcript()["context_edits"]] == [0, 5, 5, 9, 9]
+    # the harness itself never edits what was sent: every tool result is still the tool's output
+    results = [b["content"] for m in s.messages if m["role"] == "user" and isinstance(m["content"], list)
+               for b in m["content"]]
+    assert results == [e["output"] for e in s.tool_events]
+    assert s.request_settings()["context_editing"] == \
+        "clear_tool_uses_20250919 trigger=60000 clear_at_least=30000 keep=6"
+
+
 def test_max_tokens_is_remaining_allowance(tmp_path):
     client = MockClient([turn(tool_use("list_dir", {}), usage={"input_tokens": 0, "output_tokens": 59_000}),
                          turn({"type": "text", "text": "ok"})], prompt_tokens=10_000)
