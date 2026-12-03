@@ -4,7 +4,7 @@ Dec 2, 2026 · @D0do
 
 ## Summary
 
-Team 8 runs two pre-registered experiments in which one coding agent (Claude Haiku 5.5) applies frozen change requests (CRs) to a small e-shop; Experiment B adds a Monte Carlo model built on the agent's measurements. The full study is about **1,116 agent sessions** and costs an estimated **$26 with prompt caching** and **never more than $67**, because every session is capped at $0.06 as well as on total and output tokens (decisions D-011, D-014). A $100 hard limit sits above that. The go/no-go pilot is on 5 December, and both essays are due 12 December 2026, 23:59.
+Team 8 runs two pre-registered experiments in which one coding agent (Claude Haiku 5.5) applies frozen change requests (CRs) to a small e-shop; Experiment B adds a Monte Carlo model built on the agent's measurements. The full study is about **1,116 agent sessions** and costs an estimated **$26 with prompt caching** and **never more than $89**, because every session is capped at $0.08 as well as on total and output tokens (decisions D-011, D-014, D-018). A $100 hard limit sits above that. The go/no-go pilot is on 5 December, and both essays are due 12 December 2026, 23:59.
 
 - Experiment A (Essay 1) compares three architecture practice bundles, BDUF, Agile and Lean, under a stable and a volatile requirement scenario: 36 runs of 10 CRs.
 - Experiment B (Essay 2) is a hybrid. The agent measures each debt item's excess cost and repayment cost on single-debt codebases (24 runs); a Monte Carlo model then compares five repayment schedules over 26 sequence profiles; 12 validation runs give the model a limited check against measured runs on the combined-debt codebase.
@@ -130,19 +130,19 @@ A CR is one backlog item: 2–5 sentences in business language, never hinting at
 
 1. Snapshot: commit the repository and record the container image digest.
 2. Start a fresh session with the base prompt, condition block and CR text. Phase-0 sessions run under the same caps.
-3. The agent works until it declares the CR done or reaches a cap. Caps use one usage ledger, the same as the primary outcome (uncached input + cache reads + cache writes + output): **2,000,000 tokens in total, 60,000 output tokens, $0.06 per session**, 80 tool calls, or the prompt-size guard (decisions D-011, D-014). Before each request the harness counts the prompt with the token-counting endpoint and sets `max_tokens` to the least of the remaining output, total and dollar allowances, pricing the prompt at the highest input rate for the dollar one. A request that would cross any cap is not sent. Once a prompt passes 60,000 tokens, the API's server-side context editing replaces the oldest tool results with a placeholder, at least 30,000 tokens in one batch so that the prompt cache is rewritten rarely, and keeps the 6 most recent tool uses. The system prompt, the CR and feedback messages and the agent's own turns, tool calls included, are never cleared; the caps and the prompt-size guard apply to the prompt after clearing. The harness itself never edits what was already sent: on Haiku 5.5 that would invalidate the agent's earlier reasoning (decision D-017). Each shell command times out after 120 seconds and returns an error to the agent.
+3. The agent works until it declares the CR done or reaches a cap. Caps use one usage ledger, the same as the primary outcome (uncached input + cache reads + cache writes + output): **2,000,000 tokens in total, 60,000 output tokens, $0.08 per session**, 80 tool calls, or the prompt-size guard (decisions D-011, D-014, D-018). Before each request the harness counts the prompt with the token-counting endpoint and sets `max_tokens` to the least of the remaining output, total and dollar allowances, pricing the prompt at the highest input rate for the dollar one. A request that would cross any cap is not sent. Once a prompt passes 60,000 tokens, the API's server-side context editing replaces the oldest tool results with a placeholder, at least 30,000 tokens in one batch so that the prompt cache is rewritten rarely, and keeps the 6 most recent tool uses. The system prompt, the CR and feedback messages and the agent's own turns, tool calls included, are never cleared; the caps and the prompt-size guard apply to the prompt after clearing. The harness itself never edits what was already sent: on Haiku 5.5 that would invalidate the agent's earlier reasoning. The clearing is done by the API's context editing, not by the harness: the placeholder is the API's own text, which tells the model that the result was removed, and the clearing settings are sent and logged with every request. The API clears only when at least 30,000 tokens of older tool results can be removed (decision D-017). Each shell command times out after 120 seconds and returns an error to the agent.
 4. Reset state, then evaluate: drop and recreate every database the system uses (SQLite and, where present, PostgreSQL), apply migrations, load the seed fixture, restart the system with its start script, then run this CR's acceptance tests and all earlier CRs' tests in a fixed order. An evaluation that takes over 10 minutes counts as failing.
 5. If the current CR's tests fail, or an earlier CR that passed at the previous step now fails, and no cap is reached, the agent receives only the names of the failing test functions, without file, path or CR id. An earlier CR that never passed does not trigger feedback (decision D-007). At most 2 feedback rounds; all of their tokens count.
 6. Log every metric, the stop reason and the delivery status, commit, move on.
 
 ### Stop and failure rules
 
-- **Stop reason** is recorded for every session: `done`, `tool_cap`, `token_cap`, `output_cap`, `context_cap`, `feedback_exhausted` or `infra_error`.
+- **Stop reason** is recorded for every session: `done`, `tool_cap`, `token_cap`, `output_cap`, `cost_cap`, `context_cap`, `feedback_exhausted` or `infra_error`.
 - **Failed CR**: its acceptance tests still fail after the last evaluation, whatever the stop reason. Its cost is the tokens actually spent; nothing is imputed.
 - **Delivery**: after every CR the harness records whether the current CR passes and how many earlier CRs still pass. delivered(K) = the number of CRs whose acceptance tests pass on the final snapshot.
 - **No early stop.** Every run executes every CR, so all runs share the same horizon. Three consecutive failed CRs flag the run as *collapsed*; collapse is reported per group and the run continues.
 - **No reference patch** after a failure. It would impose our architecture on the run.
-- **Infrastructure errors** (API 5xx after the SDK's retries, container crash) restart the session once from its snapshot. Tokens of the failed attempt are kept and count toward that CR, flagged. Only fixed restoration steps are allowed: rebuild the container from the snapshot image, recreate the databases, rerun the session. Nobody edits agent-written code. After a second infrastructure error on the same CR, the environment is fixed and the CR retried within 12 hours; if that is not possible, that CR and the rest of the run are recorded as failed with the tokens actually spent, and the run stays in the analysis (decision D-010). A billing error from the API (no credit, spend cap) is not an infrastructure error and not a failed CR: it pauses every run, and the interrupted step reruns from its snapshot with its tokens kept (decision D-008).
+- **Infrastructure errors** (API 5xx after the SDK's retries, container crash) restart the session once from its snapshot. Tokens of the failed attempt are kept and count toward that CR, flagged. A process killed by the agent's own command (its shell, the harness's command supervisor or the container's own process) comes back to the agent as a failed command with its exit code in the same session; it is never an infrastructure error and never restarts the session (decision D-019). Only fixed restoration steps are allowed: rebuild the container from the snapshot image, recreate the databases, rerun the session. Nobody edits agent-written code. After a second infrastructure error on the same CR, the environment is fixed and the CR retried within 12 hours; if that is not possible, that CR and the rest of the run are recorded as failed with the tokens actually spent, and the run stays in the analysis (decision D-010). A billing error from the API (no credit, spend cap) is not an infrastructure error and not a failed CR: it pauses every run, and the interrupted step reruns from its snapshot with its tokens kept (decision D-008).
 
 ### Test neutrality and determinism
 
@@ -482,6 +482,8 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-015 | From the first CR that requires PostgreSQL, the agent has one for the rest of the run, on an internal per-run network with no route out, reached through ACCOUNTING\_DATABASE\_URL; identical for all groups |
 | D-016 | Agent environment: the images carry a uv cache so dependency locking works offline; login shells keep the project environment first in PATH; identical for all groups |
 | D-017 | Old tool results are cleared by the API's server-side context editing once a prompt passes 60,000 tokens (at least 30,000 tokens per batch, the 6 most recent kept); identical for all groups; clearings and tokens cleared logged and reported descriptively |
+| D-018 | Dollar cap $0.08 per session (ceiling $89.28); the other D-014 caps unchanged |
+| D-019 | A process the agent's own command kills comes back to it as a failed command with its exit code, never as an infrastructure error or a session restart; the command supervisor ignores catchable signals |
 
 ## Pilot and go/no-go gate
 
@@ -521,7 +523,7 @@ Every fix is recorded as a timestamped amendment to the pre-registration before 
 
 ## Budget
 
-The study needs about **1,116 agent sessions** and an estimated **$26 in API cost with prompt caching**. If caching fails, the dollar cap ends sessions early and cost approaches the ceiling. It can never exceed **$67**: every session is capped at $0.06, 2,000,000 tokens in total and 60,000 output tokens, and the prompt-size guard keeps every request in the lower price tier. A $100 hard limit covers all three. Compute, including the Monte Carlo simulation, runs on the team server, and the review runs on a ChatGPT subscription, so neither adds cost.
+The study needs about **1,116 agent sessions** and an estimated **$26 in API cost with prompt caching**. If caching fails, the dollar cap ends sessions early and cost approaches the ceiling. It can never exceed **$89**: every session is capped at $0.08, 2,000,000 tokens in total and 60,000 output tokens, and the prompt-size guard keeps every request in the lower price tier. A $100 hard limit covers all three. Compute, including the Monte Carlo simulation, runs on the team server, and the review runs on a ChatGPT subscription, so neither adds cost.
 
 ### Prices used
 
@@ -536,30 +538,30 @@ The higher tier applies to a whole request once its prompt passes 100,000 tokens
 
 ### Per-session assumption
 
-The rerun of the D-013 development runs under the D-014 caps (3 December, 23 sessions: A volatile × BDUF and B C-debt P4) measured on average 733,000 tokens and $0.023 per session (the most expensive $0.050), with 93% of input read from cache and 7% written. The estimate uses these values: 712,800 cumulative input and 20,600 output per session, thinking included. Late Experiment A CRs cost more than the average. The pilot replaces the estimate with measured values.
+The rerun of the D-013 development runs under the D-014 caps (3 December, 23 sessions: A volatile × BDUF and B C-debt P4) measured on average 733,000 tokens and $0.023 per session (the most expensive $0.050), with 93% of input read from cache and 7% written. The estimate uses these values: 712,800 cumulative input and 20,600 output per session, thinking included. Late Experiment A CRs cost more than the average. Two later runs of Experiment A alone, under decisions D-017 to D-019, measured $0.035 and $0.027 per session. The pilot replaces the estimate with measured values.
 
 - **With caching** (93% of input read from cache, 7% written, as measured): 662,200 × $0.01 + 50,600 × $0.125 + 20,600 × $0.50, per million = **$0.023 per session**.
 - **Without caching**: 712,800 × $0.10 + 20,600 × $0.50, per million = **$0.082 per session**, above the dollar cap: without caching, sessions would end on the cap early and cost would approach the ceiling.
-- **Ceiling**: the harness sets every request's max\_tokens so that the session's cost, with each prompt priced at the highest lower-tier input price (cache write, $0.125), stays within **$0.06 per session**. No session can cost more (decisions D-011, D-014).
+- **Ceiling**: the harness sets every request's max\_tokens so that the session's cost, with each prompt priced at the highest lower-tier input price (cache write, $0.125), stays within **$0.08 per session**. No session can cost more (decisions D-011, D-014, D-018).
 
 ### Ledger
 
 | Item | Sessions | With caching | Ceiling |
 | --- | --- | --- | --- |
-| Experiment A: 36 runs × 10 CRs + 24 phase-0 | 384 | $8.91 | $23.04 |
-| Experiment B stage 1: 24 runs (C0 and single-debt, with late repayments) + 18 early repayments | 276 | $6.40 | $16.56 |
-| Experiment B validation: 12 runs on C-debt (P0, P4) | 132 | $3.06 | $7.92 |
+| Experiment A: 36 runs × 10 CRs + 24 phase-0 | 384 | $8.91 | $30.72 |
+| Experiment B stage 1: 24 runs (C0 and single-debt, with late repayments) + 18 early repayments | 276 | $6.40 | $22.08 |
+| Experiment B validation: 12 runs on C-debt (P0, P4) | 132 | $3.06 | $10.56 |
 | Experiment B stage 2: Monte Carlo simulation | 0 | $0 | $0 |
-| Pilot | 122 | $2.83 | $7.32 |
-| Re-pilot reserve (both experiments, one full pilot) | 122 | $2.83 | $7.32 |
-| Contingency: 10% of main runs for infrastructure restarts | 80 | $1.86 | $4.80 |
-| Total | 1,116 | $25.89 | $66.96 |
+| Pilot | 122 | $2.83 | $9.76 |
+| Re-pilot reserve (both experiments, one full pilot) | 122 | $2.83 | $9.76 |
+| Contingency: 10% of main runs for infrastructure restarts | 80 | $1.86 | $6.40 |
+| Total | 1,116 | $25.89 | $89.28 |
 
 Optional extension, not in the total: the two-role classic condition (about 160 sessions, about $4). P5 ARB-as-council is dropped in this revision.
 
 ### Spending controls
 
-- Hold API credit for the pilot ($20 is on the key). Before the full runs, top up to cover the pilot's projection for the remaining sessions; the $66.96 ceiling stays inside the $100 limit, and running out of credit pauses all runs (decision D-008).
+- Hold API credit for the pilot ($20 is on the key). Before the full runs, top up to cover the pilot's projection for the remaining sessions; the $89.28 ceiling stays inside the $100 limit, and running out of credit pauses all runs (decision D-008).
 - Set a $100 monthly spend limit in the Claude Console.
 - The harness sums cost from each response's `usage` block and pauses all runs at $90, checked between steps, so the overshoot is at most one step per parallel worker. A billing error from the API pauses all runs at once (decision D-008).
 - The pilot must show cache reads above 50% of input tokens. If they are lower, something in the prefix changes between requests, and it is fixed before the full runs.
