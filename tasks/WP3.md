@@ -4,6 +4,13 @@ Context: PROTOCOL "System under study", "Experiment A" (practice bundles, scenar
 
 You own: `codebases/a_skeleton/` only.
 
+## Answers to your questions (lead, 3 Dec)
+
+- The protocol's domain-package requirement applies to Experiment B only; the A skeleton is one flat package (D-001). The protocol text is updated (D-004).
+- The 1,500–2,500 lines size applies to Experiment B; the A skeleton targets 400–700 lines (D-004).
+
+Delete `tasks/WP3_questions.md` and continue.
+
 ## Build
 
 - A FastAPI app that implements **every endpoint in `contracts/http_api.md`** exactly (status codes, error codes, field names, CSV format), in **one flat package**: `app/main.py` (routes with their SQL inline) and `app/db.py` (connection helper). No domain packages, no modules per business area, no service or repository layers. The starting code must be unstructured by design: boundaries are what the bundles decide later.
