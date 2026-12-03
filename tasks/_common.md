@@ -1,0 +1,9 @@
+## Rules for every worker (read before your task)
+
+- Read `docs/PROTOCOL.md` and `docs/BUILD_PLAN.md` sections named in your task, and `prereg/decisions.md` in full. Decisions there override the build plan; the protocol overrides both. If something conflicts, stop and write it in `tasks/WPn_questions.md`.
+- Contracts in `contracts/` are read-only. If one seems wrong, stop and write the problem in `tasks/WPn_questions.md`; do not work around it.
+- You own only the paths listed in your task. Do not edit anything else, except adding pinned dependencies with `uv add` (test-only ones with `--dev`); the lead resolves lock-file conflicts at merge.
+- Never copy anything from `hidden/` or from `crs/` into `codebases/`, and never make a path under `hidden/` or `crs/` reachable from an agent container.
+- Python 3.12, standard library first. Fixed random seeds. No network in tests. No secrets in code; the API key is read only by `harness/` from `ANTHROPIC_API_KEY`, and no task here needs it.
+- Run `uv run pytest <your test path>`; it must pass. Commit on your branch `wp<n>` in small commits.
+- Finish with a short summary in `tasks/WPn_done.md`: what you built, how the done-when test proves it, anything left open.
