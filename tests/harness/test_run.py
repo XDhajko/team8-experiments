@@ -323,6 +323,7 @@ def test_agent_postgres_is_reachable_internal_and_cleaned_up(tmp_path):
     from harness.sandbox import Sandbox, _docker
     sb = Sandbox.create("x", "a_skeleton", tmp_path / "ws")
     try:
+        assert sb.exec("command -v python").stdout.strip() == "/opt/team8/bin/python"  # login shell keeps the venv
         sb.use_services({"postgres"})
         query = ("python -c \"import os, psycopg; c = psycopg.connect(os.environ['ACCOUNTING_DATABASE_URL']); "
                  "c.execute('CREATE TABLE t (x int)'); c.commit(); "
