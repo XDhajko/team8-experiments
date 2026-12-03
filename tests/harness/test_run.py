@@ -203,6 +203,7 @@ def test_spend_guard_pauses_before_next_step_and_resume_continues(tmp_path):
 
 
 def test_cr_message_hides_id_and_feedback_variants():
+    assert load_cr("R-D1")["id"] == "R-D1"
     msg = cr_message(load_cr("A05v"))
     assert "A05v" not in msg and msg.startswith("# Change request: ") and "## Interface" in msg
     assert "10 minutes" in feedback_message([], True) and "/health" in feedback_message([], False)
