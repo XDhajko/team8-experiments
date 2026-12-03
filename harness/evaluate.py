@@ -54,7 +54,7 @@ while True:
 class CRResult:
     passed: bool
     failing_tests: list[str]
-    tests: list[str] = field(default_factory=list)  # every test that ran, for the determinism check
+    tests: list[str] = field(default_factory=list, compare=False)  # every test that ran (determinism check)
 
 
 @dataclass
