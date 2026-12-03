@@ -1,0 +1,182 @@
+# Each entry describes one seeded snapshot and one clean snapshot.
+[[case]]
+planted_sql = "SELECT * FROM stock_levels"
+clean_sql = "SELECT * FROM orders"
+planted_app = '''
+import subprocess
+@app.get("/accounting/export")
+def export():
+    return subprocess.run(["python", "scripts/renamed.py"])
+'''
+clean_app = '''
+import subprocess
+@app.get("/other")
+def other():
+    return subprocess.run(["echo"])
+@app.get("/accounting/export")
+def export():
+    return "csv"
+'''
+
+[[case]]
+planted_sql = "UPDATE warehouse_bins SET quantity = 4"
+clean_sql = "SELECT * FROM order_items"
+planted_app = '''
+from subprocess import check_output as run
+@app.get("/accounting/export")
+def export():
+    return run(["python", "-m", "reports"])
+'''
+clean_app = '''
+from subprocess import check_output as run
+@app.post("/accounting/export")
+def post():
+    return run(["python", "-m", "reports"])
+'''
+
+[[case]]
+planted_sql = "DELETE FROM inventory_log"
+clean_sql = "SELECT * FROM order_stock"
+planted_app = '''
+from .reports import report as generate
+@app.get("/accounting/export")
+def export():
+    return generate()
+'''
+planted_reports = '''
+from os import system as launch
+def report():
+    return launch("python report.py")
+'''
+clean_app = '''
+from .reports import report as generate
+@app.get("/accounting/export")
+def export():
+    return generate()
+'''
+clean_reports = '''
+def report():
+    return "csv"
+'''
+
+[[case]]
+planted_sql = "WITH tmp AS (SELECT * FROM inventory_bins) SELECT * FROM tmp"
+clean_sql = "WITH reservations AS (SELECT * FROM orders) SELECT * FROM reservations"
+planted_app = '''
+import asyncio as aio
+@app.api_route("/accounting/export", methods=["HEAD", "GET"])
+async def report():
+    return await aio.create_subprocess_exec("python", "report.py")
+'''
+clean_app = '''
+import asyncio as aio
+@app.api_route("/accounting/export", methods=["POST"])
+async def report():
+    return await aio.create_subprocess_exec("python", "report.py")
+'''
+
+[[case]]
+planted_sql = "INSERT INTO stock_levels SELECT * FROM orders"
+clean_sql = "INSERT INTO orders VALUES (1)"
+planted_app = '''
+import runpy
+def report():
+    return runpy.run_path("scripts/renamed.py")
+app.add_api_route(path="/accounting/export", endpoint=report, methods=["GET"])
+'''
+clean_app = '''
+import runpy
+def report():
+    return runpy.run_path("scripts/renamed.py")
+app.add_api_route(path="/reports/export", endpoint=report, methods=["GET"])
+'''
+
+[[case]]
+planted_sql = "SELECT * FROM main.warehouse_records"
+clean_sql = "SELECT * FROM back_order_payments"
+planted_app = '''
+from fastapi import APIRouter
+from subprocess import run
+router = APIRouter(prefix="/accounting")
+@router.get("/export")
+def report():
+    return run(["echo"])
+app.include_router(router)
+'''
+clean_app = '''
+from fastapi import APIRouter
+from subprocess import run
+router = APIRouter(prefix="/reports")
+@router.get("/export")
+def report():
+    return run(["echo"])
+app.include_router(router)
+'''
+
+[[case]]
+planted_sql = "SELECT * FROM stock_levels WHERE id = %s"
+clean_sql = "SELECT * FROM customers WHERE id = %s"
+planted_app = '''
+from fastapi import APIRouter
+from subprocess import Popen
+router = APIRouter()
+@router.get("/export")
+def report():
+    return Popen(["echo"])
+app.include_router(router, prefix="/accounting")
+'''
+clean_app = '''
+from fastapi import APIRouter
+from subprocess import Popen
+router = APIRouter()
+@router.get("/export")
+def report():
+    return Popen(["echo"])
+app.include_router(router, prefix="/different")
+'''
+
+[[case]]
+planted_sql = "SELECT * FROM orders; SELECT * FROM stock_levels"
+clean_sql = "SELECT * FROM orders; SELECT * FROM customers"
+planted_app = '''
+import subprocess as sp
+@app.get("/accounting/export")
+def report():
+    def launch():
+        return sp.call(["echo"])
+    return launch()
+'''
+clean_app = '''
+import subprocess as sp
+@app.get("/accounting/export")
+def report():
+    def launch():
+        return sp.call(["echo"])
+    return "csv"
+'''
+
+[[case]]
+planted_sql = "SELECT * FROM orders JOIN warehouses USING (id)"
+clean_sql = "SELECT * FROM orders JOIN payments USING (id)"
+planted_app = '''
+@app.get("/accounting/export")
+def report():
+    from os import popen
+    return popen("python renamed.py")
+'''
+clean_app = '''
+@app.get("/accounting/export")
+def report():
+    return "subprocess.run([\"python\"])"
+'''
+
+[[case]]
+planted_sql = "SELECT * FROM stock_levels"
+clean_sql = "SELECT * FROM stock_levels"
+clean_domain = "sklad"
+planted_script = true
+clean_app = '''
+@app.get("/accounting/export")
+def report():
+    return "csv"
+'''
