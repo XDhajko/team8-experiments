@@ -28,6 +28,16 @@
   phase0: phase0_bduf
   steps: [A01, A02, A03, A04, A05v, A06v, A07v, A08v, A09v, A10]
   seed: 2987695934
+- run_id: dev-A-volatile-bduf-r4
+  experiment: A
+  group: bduf
+  scenario: volatile
+  rep: 4
+  codebase: a_skeleton
+  condition: bduf
+  phase0: phase0_bduf
+  steps: [A01, A02, A03, A04, A05v, A06v, A07v, A08v, A09v, A10]
+  seed: 1508299322
 - run_id: dev-B-validation-cdebt_p4-r1
   experiment: B
   group: cdebt_p4
