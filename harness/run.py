@@ -67,7 +67,7 @@ def _git(workdir: Path, *args: str) -> str:
 
 
 def load_cr(cr_id: str) -> dict:
-    return yaml.safe_load((CRS / cr_id[0].lower() / f"{cr_id}.yaml").read_text())
+    return yaml.safe_load((CRS / ("a" if cr_id.startswith("A") else "b") / f"{cr_id}.yaml").read_text())
 
 
 def reference_patch(cr: dict, scenario: str) -> Path:
