@@ -11,7 +11,7 @@ You own: `checkers/`, `tests/checkers/`.
 - `checkers/cross_sql.py` (B only): statements under `app/<X>` touching another domain's tables ÷ all statements under domain packages.
 - `checkers/complexity.py`: radon cyclomatic complexity mean and max per function; lines of code (cloc-equivalent count of Python code lines).
 - `checkers/debt_status.py`: D1, D2, D3 per `debt_signatures` (D3: the code serving `GET /accounting/export` runs any subprocess or standalone script, or `scripts/export_accounting.py` exists).
-- `checkers/run_all.py`: `structure(repo: Path, experiment: str) -> dict` returning exactly the `structure` block of `log_schema.json` (B-only fields null in A), and `b_block(repo: Path) -> dict` for the `b` block (security check excluded; the harness runs that separately).
+- `checkers/run_all.py`: `structure(repo: Path, experiment: str) -> dict` returning exactly the `structure` block of `log_schema.json` (B-only fields null in A), and `b_block(repo: Path) -> dict` for the `b` block's `debt_status`. The `security_check_failed` field (whether the outdated `paylib` 1 is still in use) comes from a separate test the harness runs; WP7 does not build it.
 
 ## Done when
 

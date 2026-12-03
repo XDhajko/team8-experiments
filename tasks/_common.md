@@ -1,3 +1,7 @@
+## What this project is
+
+A university software-engineering study (Team 8, course on software architecture). It measures how much effort an AI coding agent spends maintaining a small e-shop under different architecture practices (Lean, BDUF, Agile), and what architectural technical debt costs over a sequence of ordinary feature requests (categories, refunds, warehouses, accounting exports). Everything runs offline on our own toy code in local containers. "Debt items" are deliberate design shortcuts in our own code (direct database access across modules, an outdated self-written payment library, a hard-coded export script). The one "security check" is a unit test that detects whether the outdated self-written library `paylib` 1 is still in use; there is no real system, network target or exploit anywhere in this project.
+
 ## Rules for every worker (read before your task)
 
 - Read `docs/PROTOCOL.md` and `docs/BUILD_PLAN.md` sections named in your task, and `prereg/decisions.md` in full. Decisions there override the build plan; the protocol overrides both. If something conflicts, stop and write it in `tasks/WPn_questions.md`.
