@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import anthropic
+import httpx2
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -120,7 +122,7 @@ def test_feedback_names_only_then_exhausted(tmp_path):
     out = lines(c, row())[1]["outcome"]
     assert out["stop_reason"] == "feedback_exhausted" and out["feedback_rounds"] == 2 and out["cr_passed"] is False
     sent = [m["content"] for m in client.requests[-1]["messages"] if m["role"] == "user"]
-    assert sent[1] == "These acceptance tests fail:\n- test_A01.py::test_x"  # no /hidden path
+    assert sent[1] == "These acceptance tests fail:\n- test_x"  # function name only: no path, file or CR id
     assert len(client.requests) == 3
 
 
@@ -207,3 +209,117 @@ def test_cr_message_hides_id_and_feedback_variants():
     msg = cr_message(load_cr("A05v"))
     assert "A05v" not in msg and msg.startswith("# Change request: ") and "## Interface" in msg
     assert "10 minutes" in feedback_message([], True) and "/health" in feedback_message([], False)
+
+
+def _api_error(cls, status, message, body_type):
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    body = {"type": "error", "error": {"type": body_type, "message": message}}
+    return cls(message, response=httpx2.Response(status, request=req, json=body), body=body)
+
+
+BILLING = [
+    _api_error(anthropic.PaymentRequiredError, 402, "billing problem", "billing_error"),
+    _api_error(anthropic.BadRequestError, 400, "Your credit balance is too low to access the Anthropic API.",
+               "invalid_request_error"),
+    _api_error(anthropic.EnforcedSpendLimitReachedError, 429, "spend limit reached", "rate_limit_error"),
+]
+
+
+@pytest.mark.parametrize("err", BILLING, ids=["402", "400-credit", "429-spend-cap"])
+def test_billing_error_pauses_everything_and_is_never_a_failure(tmp_path, err):
+    client = MockClient([done(), done(), done()])
+    real = client.messages.stream
+    calls = {"n": 0}
+
+    def stream(**kw):
+        calls["n"] += 1
+        if calls["n"] == 2:  # first request of step 2
+            client.requests.append(kw)
+            raise err
+        return real(**kw)
+    client.messages.stream = stream
+    c = cfg(tmp_path, client)
+    with pytest.raises(SpendPaused):
+        Run(row(), c).execute()
+    ls = lines(c, row())
+    assert [l["identity"]["step_index"] for l in ls] == [0, 1]  # no infra_error line, no failed CR logged
+    assert (c.root / "results/state/PAUSED").exists()
+    # every other run stops before its next step, without sending anything
+    other = dict(row(), run_id="t-A-volatile-lean-r1", group="lean", condition="lean")
+    n = len(client.requests)
+    with pytest.raises(SpendPaused):
+        Run(other, c).execute()
+    assert len(client.requests) == n
+    # after a top-up the step reruns from its snapshot; the paused attempt's tokens are not flagged as infra
+    (c.root / "results/state/PAUSED").unlink()
+    assert Run(row(), c).execute() == "complete"
+    step2 = lines(c, row())[2]
+    assert step2["outcome"]["stop_reason"] == "done" and step2["outcome"]["infra_restarts"] == 0
+    assert step2["usage"]["infra_attempt_tokens"] == 0
+
+
+FORBIDDEN_ROW = {"run_id": "t-A-volatile-lean-r1", "experiment": "A", "group": "lean", "scenario": "volatile",
+                 "rep": 1, "codebase": "a_skeleton", "condition": "lean", "phase0": None, "steps": ["A01", "A05v"],
+                 "seed": 1}
+
+
+def _leaks(text: str, r: dict) -> list[str]:
+    import re
+    tokens = {r["run_id"], r["group"], r["scenario"], *r["steps"], "A05", "pilot"}
+    return [t for t in tokens if re.search(rf"(?<![A-Za-z0-9]){re.escape(t)}(?![A-Za-z0-9])", text, re.I)]
+
+
+def test_agent_visible_metadata_is_neutral(tmp_path):
+    ev = ScriptedEval(lambda n, crs: {"A05v"} if n == 2 else set())
+    c = cfg(tmp_path, MockClient([done()] * 4), ev)
+    Run(FORBIDDEN_ROW, c).execute()
+    ws = next((c.root / "results/workspaces").iterdir())
+    seen = "\n".join([
+        str(ws.relative_to(c.root)),
+        _git(ws, "log", "--all", "--format=%an %ae %cn %ce %s %b"),
+        _git(ws, "branch", "-a"), _git(ws, "tag"), _git(ws, "reflog", "--format=%gs"),
+        (ws / ".git/COMMIT_EDITMSG").read_text(),
+        *[m["content"] for m in c.client.requests[-1]["messages"] if isinstance(m["content"], str)],
+    ])
+    assert _leaks(seen, FORBIDDEN_ROW) == []
+    assert "These acceptance tests fail" in seen  # the feedback message was part of what we checked
+
+
+def _docker_ready():
+    r = subprocess.run(["docker", "image", "inspect", "team8/a_skeleton"], capture_output=True)
+    return r.returncode == 0
+
+
+@pytest.mark.skipif(shutil.which("docker") is None or not _docker_ready(), reason="needs Docker and team8 images")
+def test_nothing_identifying_inside_the_agent_container(tmp_path):
+    from harness.sandbox import Sandbox
+    probe = ("hostname; cat /etc/hostname /etc/hosts; env; cat /proc/self/mountinfo /proc/1/cmdline; pwd; "
+             "git log --all --format='%an %ae %s'; git branch -a; ls -la /workspace /tmp")
+    client = MockClient([turn(tool_use("run_shell", {"command": probe})), done()])
+    c = cfg(tmp_path, client)
+    c.sandbox_factory, c.sandbox_attach = Sandbox.create, Sandbox
+    Run(dict(FORBIDDEN_ROW, steps=["A01"]), c).execute()
+    out = json.loads((c.root / "results/transcripts" / FORBIDDEN_ROW["run_id"] / "1.json").read_text())
+    seen = out["tool_events"][0]["output"]
+    assert "workspace" in seen  # the probe ran
+    assert _leaks(seen, FORBIDDEN_ROW) == [], seen
+
+
+def test_security_check_source_is_logged(tmp_path, monkeypatch):
+    import harness.run as run_mod
+    monkeypatch.setattr(run_mod.run_all, "b_block", lambda w: {"debt_status": dict.fromkeys(("D1", "D2", "D3"), "resolved")})
+    r = dict(row(steps=["B01"]), run_id="t-B-calibration-c0-r1", experiment="B", group="c0", scenario="calibration",
+             codebase="b_c0", condition=None)
+    c = cfg(tmp_path, MockClient([done()]))
+    Run(r, c).execute()
+    ls = lines(c, r)
+    assert [l["b"]["security_check_source"] for l in ls] == ["fallback", "probe"]
+
+
+def test_api_key_parsing_never_touches_environment(tmp_path, monkeypatch):
+    import os
+    from harness.orchestrate import api_key
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    f = tmp_path / ".env"
+    f.write_text("# key\nexport ANTHROPIC_API_KEY='sk-ant-test'\n")
+    assert api_key(f) == "sk-ant-test" and "ANTHROPIC_API_KEY" not in os.environ

@@ -52,7 +52,8 @@ def run_rows(experiment, scenario, group, rep, schedule, *, pilot=False):
                 cc_mean=2, cc_max=3, loc=500, unmapped_tables=[]),
             "b": None if experiment == "A" else dict(
                 debt_status={item: "present" if group in (item.lower() + "only", "cdebt_p0")
-                             else "resolved" for item in ITEMS}, security_check_failed=False),
+                             else "resolved" for item in ITEMS}, security_check_failed=False,
+                security_check_source="probe"),
             "timing": dict(started_at=timestamp, ended_at=f"2026-12-03T00:{step:02}:01Z", wall_seconds=1),
             "transcript_path": None if baseline else f"results/transcripts/{run_id}/{index}.json",
         }

@@ -3,7 +3,8 @@
 One matrix row per worker process. Rows are executed as listed; finished runs (COMPLETE marker) are skipped, and an
 interrupted run resumes at its first step without a log line. All workers share results/state/spend.jsonl; once it
 reaches --spend-limit, every run stops before its next step (SpendPaused) and the command can simply be rerun.
-Real runs need ANTHROPIC_API_KEY, which only scripts/with_key.sh provides.
+Real runs read the key from harness/.env (gitignored, mode 600) into the client only: it is never put in the
+environment, so no subprocess, container or worker tool can inherit it.
 """
 from __future__ import annotations
 
@@ -20,6 +21,15 @@ from harness.ledger import SpendPaused, spend_total
 from harness.run import REPO, Run, RunBlocked, RunConfig
 
 MATRIX_SCHEMA = json.loads((REPO / "contracts/run_matrix_schema.json").read_text())
+KEY_FILE = REPO / "harness" / ".env"
+
+
+def api_key(path: Path = KEY_FILE) -> str:
+    for line in path.read_text().splitlines():
+        name, _, value = line.removeprefix("export ").partition("=")
+        if name.strip() == "ANTHROPIC_API_KEY" and value.strip():
+            return value.strip().strip("'\"")
+    raise SystemExit(f"ANTHROPIC_API_KEY not found in {path}")
 
 
 def load_matrix(path: Path) -> list[dict]:
@@ -35,7 +45,8 @@ def _worker(row: dict, root: str, spend_limit: float, mock: bool) -> tuple[str, 
     client = None
     if not mock:
         import anthropic
-        client = anthropic.Anthropic(max_retries=8)  # 429/5xx backoff inside the SDK; what remains is InfraError
+        # 429/5xx backoff inside the SDK; what remains is InfraError (billing errors: BillingError, global pause)
+        client = anthropic.Anthropic(api_key=api_key(), max_retries=8)
     cfg = RunConfig(root=Path(root), spend_limit=spend_limit, mock=mock, client=client)
     try:
         return row["run_id"], Run(row, cfg).execute()
@@ -60,6 +71,12 @@ def main(argv=None) -> int:
     root = REPO / "mock" if args.mock else REPO  # mock results never mix with real ones
     spend_file = RunConfig(root=root).spend_file
     todo = [r for r in rows if not (root / "results/state" / r["run_id"] / "COMPLETE").exists()]
+    pause = root / "results/state/PAUSED"
+    if pause.exists():  # rerunning is the resume after a top-up
+        print(f"clearing earlier billing pause: {pause.read_text().strip()}", flush=True)
+        pause.unlink()
+    if not args.mock:
+        api_key()  # fail fast, before any worker starts
     print(f"{len(rows)} runs, {len(rows) - len(todo)} complete, {len(todo)} to run; "
           f"spend so far ${spend_total(spend_file):.4f} of ${args.spend_limit:.2f}", flush=True)
 

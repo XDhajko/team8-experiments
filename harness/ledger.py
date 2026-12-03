@@ -48,13 +48,14 @@ class SessionLedger:
         self.per_request.append(row)
         return row
 
-    def absorb_failed(self, failed: "SessionLedger") -> None:
-        """Fold in an attempt that ended in an infrastructure error: its tokens count toward the CR, flagged."""
+    def absorb_failed(self, failed: "SessionLedger", infra: bool = True) -> None:
+        """Fold in an earlier attempt of the same step: its tokens count toward the CR. Only attempts that ended in
+        an infrastructure error are flagged; one stopped by a billing pause is not (D-008)."""
         for k in PRICE_PER_MTOK:
             setattr(self, k, getattr(self, k) + getattr(failed, k))
         self.requests += failed.requests
         self.per_request = failed.per_request + self.per_request
-        self.infra_attempt_tokens += failed.total + failed.infra_attempt_tokens
+        self.infra_attempt_tokens += (failed.total if infra else 0) + failed.infra_attempt_tokens
 
     def as_log(self, tool_calls: int) -> dict:
         """The `usage` block of contracts/log_schema.json."""

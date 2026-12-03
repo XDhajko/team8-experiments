@@ -9,6 +9,7 @@ snapshot; a second one stops the run (RunBlocked) with its tokens kept, so it ca
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -23,7 +24,7 @@ import yaml
 
 from checkers import cross_domain, run_all
 from harness import evaluate as evaluation
-from harness.agent_loop import Caps, InfraError, Session
+from harness.agent_loop import BillingError, Caps, InfraError, Session
 from harness.ledger import SessionLedger, SpendPaused, spend_add, spend_total
 from harness.mock_client import MockClient, phase0_script, reference_script
 from harness.sandbox import Sandbox
@@ -97,8 +98,9 @@ def feedback_message(failing: list[str], timed_out: bool) -> str:
         return "The acceptance tests did not finish within 10 minutes."
     if not failing:
         return "The acceptance tests could not run: the system did not start or did not answer on /health."
-    names = "\n".join(f"- {n.rsplit('/', 1)[-1]}" for n in failing)  # test names only, no hidden paths
-    return f"These acceptance tests fail:\n{names}"
+    # test function names only: the file name (test_A05v.py) would reveal the CR id and scenario (D-007)
+    names = dict.fromkeys(n.rsplit("::", 1)[-1] for n in failing)
+    return "These acceptance tests fail:\n" + "\n".join(f"- {n}" for n in names)
 
 
 # ---- snapshot measurements -------------------------------------------------------------------------------
@@ -145,9 +147,10 @@ def diff_block(workdir: Path, before: str, after: str, experiment: str) -> dict:
 
 def b_block(workdir: Path, security_failed: bool | None) -> dict:
     block = run_all.b_block(workdir)
-    # not scored when the system never started: fall back to what the check measures, paylib 2 in the lock
-    block["security_check_failed"] = (block["debt_status"]["D2"] == "present"
-                                      if security_failed is None else security_failed)
+    if security_failed is None:  # not probed (baseline, phase 0, system never started): D2 status from the lock (D-009)
+        block.update(security_check_failed=block["debt_status"]["D2"] == "present", security_check_source="fallback")
+    else:
+        block.update(security_check_failed=security_failed, security_check_source="probe")
     return block
 
 
@@ -159,8 +162,10 @@ class Run:
         self.exp = row["experiment"]
         rid, results = row["run_id"], cfg.root / "results"
         self.log_path = results / f"{rid}.jsonl"           # contracts/log_schema.json, one line per session
-        self.workdir = results / "workspaces" / rid
-        self.dir = results / "state" / rid                 # COMPLETE marker, pending infra attempts
+        # the agent container can see its mount source path (/proc/self/mountinfo): keep it opaque
+        self.workdir = results / "workspaces" / hashlib.sha256(rid.encode()).hexdigest()[:16]
+        self.dir = results / "state" / rid                 # COMPLETE marker, pending attempts
+        self.pause_file = results / "state" / "PAUSED"     # billing error anywhere: every run stops (D-008)
         self.transcripts = results / "transcripts" / rid
         self.harness_version = _git(REPO, "rev-parse", "HEAD").strip()
         self.system = system_prompt(row)
@@ -229,7 +234,7 @@ class Run:
     def _resume(self, lines: list[dict]) -> None:
         base = lines[0]["identity"]
         self.sandbox = self.cfg.sandbox_attach(
-            self.workdir, f"team8-agent-{self.row['run_id'][:40]}-resume-{os.getpid()}", base["image_digest"])
+            self.workdir, f"team8-agent-{os.urandom(6).hex()}", base["image_digest"])
         self.sandbox.reset_to(lines[-1]["identity"]["commit_after"])
 
     def _previously_passed(self) -> set[str]:
@@ -246,6 +251,8 @@ class Run:
         return MockClient(reference_script(self.workdir, reference_patch(cr, self.row["scenario"])))
 
     def _step(self, index: int, cr_id: str | None) -> None:
+        if self.pause_file.exists():
+            raise SpendPaused(f"paused: {self.pause_file.read_text().strip()}")
         if spend_total(self.cfg.spend_file) >= self.cfg.spend_limit:
             raise SpendPaused(f"global spend reached ${self.cfg.spend_limit:.2f}")
         kind = "phase0" if cr_id is None else ("repayment" if cr_id.startswith("R-") else "feature")
@@ -256,30 +263,42 @@ class Run:
         prev_passed = self._previously_passed()
         before = _git(self.workdir, "rev-parse", "HEAD").strip()
         pending_path = self.dir / "pending" / f"{step_key}.json"
-        failed = [SessionLedger(**d) for d in json.loads(pending_path.read_text())] if pending_path.exists() else []
+        # earlier attempts of this step: (kind, ledger); kind "infra" counts as a restart, "paused" does not
+        pending = json.loads(pending_path.read_text()) if pending_path.exists() else []
+        failed = [(p["kind"], SessionLedger(**p["ledger"])) for p in pending]
         failed_transcripts = []
+
+        def keep_pending():
+            pending_path.parent.mkdir(exist_ok=True)
+            pending_path.write_text(json.dumps([{"kind": k, "ledger": vars(l)} for k, l in failed]))
         ts, started = _now(), time.monotonic()
 
         while True:
             session = Session(client=self._client(cr), tools=Tools(self.sandbox), system=self.system, caps=self.cfg.caps)
             try:
-                stop, rounds, ev = self._attempt(session, user_text, cr_id, earlier, prev_passed)
+                stop, rounds, ev = self._attempt(session, user_text, index, cr_id, earlier, prev_passed)
                 break
+            except BillingError as e:
+                # credit or spend cap: not an infrastructure error, not a failed CR; the step reruns after a top-up
+                spend_add(self.cfg.spend_file, self.row["run_id"], step_key, session.ledger.usd)
+                failed.append(("paused", session.ledger))
+                keep_pending()
+                self.pause_file.write_text(f"{_now()} {self.row['run_id']} {e}\n")
+                raise SpendPaused(f"billing error: {e}") from e
             except INFRA_ERRORS as e:
                 spend_add(self.cfg.spend_file, self.row["run_id"], step_key, session.ledger.usd)
-                failed.append(session.ledger)
+                failed.append(("infra", session.ledger))
                 failed_transcripts.append({"error": f"{type(e).__name__}: {e}", **session.transcript()})
-                if len(failed) >= 2:
-                    pending_path.parent.mkdir(exist_ok=True)
-                    pending_path.write_text(json.dumps([vars(l) for l in failed]))
+                if sum(k == "infra" for k, _ in failed) >= 2:
+                    keep_pending()
                     self.sandbox.destroy()
                     raise RunBlocked(f"{self.row['run_id']} step {step_key}: second infrastructure error: {e}") from e
                 self.sandbox.reset_to(before)  # fixed restoration: rebuild container from the snapshot
 
         spend_add(self.cfg.spend_file, self.row["run_id"], step_key, session.ledger.usd)
-        for f in failed:
-            session.ledger.absorb_failed(f)
-        after = self.sandbox.commit(f"step {step_key}: {stop}")
+        for k, f in failed:
+            session.ledger.absorb_failed(f, infra=k == "infra")
+        after = self.sandbox.commit(f"step {index}")  # agent-visible via git log: nothing but the step number
 
         passed = {c for c, r in ev.per_cr.items() if r.passed} if ev else set()
         transcript_rel = f"results/transcripts/{self.row['run_id']}/{index}.json"
@@ -289,7 +308,7 @@ class Run:
 
         outcome = {"stop_reason": stop, "feedback_rounds": rounds, "cr_passed": None, "failing_tests": [],
                    "earlier_passing": 0, "earlier_total": 0, "delivered_so_far": 0,
-                   "regressions": 0, "infra_restarts": len(failed), "eval_seconds": 0.0, "eval_timed_out": False}
+                   "regressions": 0, "infra_restarts": sum(k == "infra" for k, _ in failed), "eval_seconds": 0.0, "eval_timed_out": False}
         if ev:
             outcome.update({
                 "cr_passed": cr_id in passed,
@@ -311,13 +330,14 @@ class Run:
         if pending_path.exists():
             pending_path.unlink()
 
-    def _attempt(self, session: Session, user_text: str, cr_id: str | None, earlier: list[str], prev_passed: set):
+    def _attempt(self, session: Session, user_text: str, index: int, cr_id: str | None, earlier: list[str],
+                 prev_passed: set):
         stop = session.run(user_text)
         if cr_id is None:  # phase 0 changes no code: nothing to evaluate
             return stop, 0, None
         rounds = 0
         while True:
-            sha = self.sandbox.commit(f"{cr_id} evaluation {rounds}")
+            sha = self.sandbox.commit(f"step {index}")
             crs = [cr_id, *earlier]
             services = {s for c in crs for s in load_cr(c).get("requires_services") or []}
             ev = self.cfg.evaluate(self.workdir, sha, crs, self.exp, services, security_check=self.exp == "B")

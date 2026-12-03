@@ -125,8 +125,8 @@ class Sandbox:
             ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "hidden", "crs"),
         )
         _git(workdir, "init", "--quiet", "--initial-branch=main", "--template=")
-        name = re.sub(r"[^a-zA-Z0-9_.-]", "-", run_id)[:40]
-        sandbox = cls(workdir, f"team8-agent-{name}-{uuid.uuid4().hex}", image)
+        # no run_id in the name: nothing identifying the condition reaches the container (D-007)
+        sandbox = cls(workdir, f"team8-agent-{uuid.uuid4().hex[:12]}", image)
         sandbox.commit("Initial snapshot")
         sandbox._start()
         return sandbox
@@ -134,7 +134,7 @@ class Sandbox:
     def _start(self) -> None:
         try:
             _docker(
-                "run", "--detach", "--name", self._name, "--network", "none",
+                "run", "--detach", "--name", self._name, "--hostname", "workspace", "--network", "none",
                 *_container_options(self.workdir),
                 "--mount", _mount(self.workdir / ".git", "/workspace/.git", readonly=True),
                 self.image_digest, "sleep", "infinity", check=True, timeout=30,

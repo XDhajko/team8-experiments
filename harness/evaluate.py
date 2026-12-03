@@ -1,6 +1,6 @@
 """Evaluate committed snapshots in disposable Docker environments."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import shutil
@@ -54,6 +54,7 @@ while True:
 class CRResult:
     passed: bool
     failing_tests: list[str]
+    tests: list[str] = field(default_factory=list)  # every test that ran, for the determinism check
 
 
 @dataclass
@@ -101,13 +102,15 @@ def _paylib_requirement(lock: Path) -> str | None:
 
 
 def _read_result(xml: str, exit_code: int) -> CRResult:
-    failures = []
+    failures, tests = [], []
     for case in ET.fromstring(xml).iter("testcase"):
+        node_id = case.find("./properties/property[@name='nodeid']")
+        if node_id is None:
+            continue
+        tests.append(node_id.attrib["value"])
         if any(case.find(tag) is not None for tag in ("failure", "error")):
-            node_id = case.find("./properties/property[@name='nodeid']")
-            if node_id is not None:
-                failures.append(node_id.attrib["value"])
-    return CRResult(exit_code == 0, list(dict.fromkeys(failures)))
+            failures.append(node_id.attrib["value"])
+    return CRResult(exit_code == 0, list(dict.fromkeys(failures)), list(dict.fromkeys(tests)))
 
 
 def evaluate(

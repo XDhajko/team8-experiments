@@ -35,6 +35,21 @@ class InfraError(Exception):
     """API 5xx / connection / persistent rate limit after the SDK's retries. run.py restarts the session once."""
 
 
+class BillingError(Exception):
+    """No credit, spend cap or organisation on hold. Pauses every run (D-008); never an infra error or a failed CR."""
+
+
+# 402 billing_error and its subclasses; 429 spend caps (RateLimitError subclasses, so they must be caught first)
+BILLING_ERRORS = (anthropic.PaymentRequiredError, anthropic.EnforcedSpendLimitReachedError,
+                  anthropic.ContractSpendLimitReachedError, anthropic.OrganizationOnHoldError)
+
+
+def _is_billing(e: anthropic.APIStatusError) -> bool:
+    # "Your credit balance is too low to access the Anthropic API" arrives as a 400 invalid_request_error
+    return (isinstance(e, BILLING_ERRORS) or getattr(e, "type", None) == "billing_error"
+            or "credit balance" in str(e).lower())
+
+
 def _jsonable(obj):
     if hasattr(obj, "model_dump"):
         return obj.model_dump(mode="json", exclude_none=True)
@@ -78,12 +93,14 @@ class Session:
     def _call(self, fn, **kw):
         try:
             return fn(**kw)
-        except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as e:
-            raise InfraError(f"{type(e).__name__}: {e}") from e
         except anthropic.APIStatusError as e:
-            if e.status_code >= 500:
-                raise InfraError(f"HTTP {e.status_code}: {e}") from e
+            if _is_billing(e):
+                raise BillingError(f"{type(e).__name__}: {e}") from e
+            if isinstance(e, (anthropic.RateLimitError, anthropic.InternalServerError)) or e.status_code >= 500:
+                raise InfraError(f"{type(e).__name__}: {e}") from e
             raise
+        except anthropic.APIConnectionError as e:
+            raise InfraError(f"{type(e).__name__}: {e}") from e
 
     def _request(self, max_tokens: int):
         def stream(**kw):
