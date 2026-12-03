@@ -484,6 +484,7 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-017 | Old tool results are cleared by the API's server-side context editing once a prompt passes 60,000 tokens (at least 30,000 tokens per batch, the 6 most recent kept); identical for all groups; clearings and tokens cleared logged and reported descriptively |
 | D-018 | Dollar cap $0.08 per session (ceiling $89.28); the other D-014 caps unchanged |
 | D-019 | A process the agent's own command kills comes back to it as a failed command with its exit code, never as an infrastructure error or a session restart; the command supervisor ignores catchable signals |
+| D-020 | Pre-registered contingency for gate 7: if context\_cap causes most cap stops, lower the clearing batch from 30,000 to 15,000 tokens; if token or dollar caps cause them, raise that cap by 50%; no other change in response to gate 7 |
 
 ## Pilot and go/no-go gate
 
@@ -506,7 +507,7 @@ The pilot on 5 December runs complete sequences, including the late overturn and
 4. **Checks reachable (A only)**: the CR7 and CR8 infrastructure checks pass in at least one pilot run, which shows they can be passed.
 5. **Cost and throughput**: measured cost per session × planned sessions ≤ $80, and measured throughput finishes the plan within 24 hours of run time without sustained HTTP 429 errors.
 6. **Model (B only)**: the simulation passes both parts of its model check (accounting and recovery) and runs end to end on pilot parameters, and each single-debt codebase shows interest above zero on at least one touching CR, so the seeded debt is visible to the agent.
-7. **Caps**: a cap (total tokens, output tokens, tool calls, prompt size or dollars) ends at most 10% of the pilot sessions in every group. Otherwise the caps are raised once, before the full runs, as a recorded amendment (decision D-011).
+7. **Caps**: a cap (total tokens, output tokens, tool calls, prompt size or dollars) ends at most 10% of the pilot sessions in every group. If gate 7 fails in the pilot and `context_cap` causes most of the cap stops, the one permitted adjustment is lowering the context-editing minimum clearing batch from 30,000 to 15,000 tokens, applied identically to all groups and recorded as an amendment before the full runs. If token or dollar caps cause them, the one permitted adjustment is raising that cap by 50%. No other change is allowed in response to gate 7 (decision D-020).
 
 ### Decisions
 
@@ -614,6 +615,7 @@ The largest remaining threat is construct validity: tokens spent by one model fo
 | Tests favour one architecture | Internal | HTTP-only behaviour tests; infrastructure checks identical for all; two reviewers; frozen | — |
 | Leftover database state changes test results | Internal | Every database recreated before each evaluation; determinism check in the gate | — |
 | Clearing old tool output changes what the agent sees | Internal | One rule for all groups, applied by the API (D-017); the 6 most recent tool results, every message and the agent's own turns stay; the agent can run any tool again; clearings and tokens cleared logged per session and reported in Tables A1 and B1 | Groups whose sessions read more (larger design documents) are cleared more often, so clearing can interact with the bundle; reported, not corrected |
+| Caps and clearing were calibrated on one group | Internal | All development runs that set the caps and clearing (D-013 to D-019) were Experiment A volatile × BDUF; the pilot covers all groups, and gate 7 with its pre-registered contingency (D-020) applies to every group | Other groups may hit caps or be cleared differently; the pilot measures this before the full runs, and stops are reported per group |
 | Excluding runs biases groups | Internal | All runs in the primary analysis; no early stop | Secondary analyses are conditional |
 | Cheaper by delivering less | Internal | delivered(K) reported beside every cost contrast; “cheaper” needs delivery within 1 CR | Trade-offs are reported, not resolved |
 | Cost measure favours the business policy | Internal | Incidents reported beside cost, never converted into tokens | Readers weigh incidents against cost themselves |
