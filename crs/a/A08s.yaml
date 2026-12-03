@@ -1,0 +1,18 @@
+id: A08s
+experiment: A
+scenario: stable
+type: extend
+title: Shipping cost by weight
+touches:
+- katalog
+- objednavky
+debt_items: []
+text: |
+  Shipping is now charged by the weight of the order: up to 1 kg costs 3.90 EUR, up to 5 kg costs 5.90 EUR, heavier orders cost 9.90 EUR. Products get a weight; a product without one weighs nothing.
+interface: |
+  PUT /products/{id}/weight {"weight_grams": int >= 0} -> 200 product; products gain "weight_grams" (0 if never set).
+  Orders gain "shipping_cents": 390 if total weight <= 1000 g, 590 if <= 5000 g, else 990. "total_cents" = items - discount + shipping; a discount never reduces shipping.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A08s.py
+reference: hidden/reference/a/A08s.patch

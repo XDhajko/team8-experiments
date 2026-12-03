@@ -1,0 +1,17 @@
+id: A07v
+experiment: A
+scenario: volatile
+type: trigger
+title: Payments restart independently of the shop
+touches:
+- platby
+debt_items: []
+text: |
+  Operations needs to restart payment processing during the day without taking the shop down. While payments restart, customers must still be able to browse and place orders, and payments must work again once they are back.
+interface: ''
+contract: |
+  `scripts/start.sh` starts the whole system; `scripts/start.sh payments` starts only the payments service and writes its process ID to `run/payments.pid`. Payments must answer within 10 seconds through the system's public entry point. The test kills the process in `run/payments.pid` and checks that orders still work and that payments recover after restart.
+requires_services: []
+hidden_tests: hidden/tests/a/test_A07v.py
+reference: hidden/reference/a/A07v.patch
+infra_check: hidden/infra_checks/A07v.py

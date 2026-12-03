@@ -1,0 +1,18 @@
+id: A07s
+experiment: A
+scenario: stable
+type: extend
+title: Invoice as PDF
+touches:
+- objednavky
+- uctovnictvo
+debt_items: []
+text: |
+  Customers need an invoice for each paid order. The invoice is a PDF with the order reference, every item with its quantity and price, and the total.
+interface: |
+  GET /orders/{id}/invoice -> 200 application/pdf for a paid order; 409 order_not_paid otherwise; 404 order_not_found.
+  The PDF's text contains the order reference, each item's product name and quantity, and the total written as euros with two decimals and the currency, e.g. "123.45 EUR".
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A07s.py
+reference: hidden/reference/a/A07s.patch

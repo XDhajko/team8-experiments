@@ -8,6 +8,7 @@ You own: `hidden/tests/`, `hidden/reference/`, `hidden/infra_checks/`, `hidden/v
 
 ## Build
 
+- CR texts are in `crs/` (approved). Read `prereg/decisions.md` D-003 (test clock, environment, per-track A10 patches).
 - 4–6 pytest tests per CR, HTTP only (`httpx` against `BASE_URL`), using only `http_api.md` and the `interface` blocks of this and earlier CRs. Never import application code. Each test creates its own data.
 - Reference solution per CR as a git patch, applied in sequence: A volatile track and A stable track from `codebases/a_skeleton`; B track from `codebases/b_c0`. Repayment CRs R-D1..R-D3 are applied to the matching D-only codebase: tests check behaviour unchanged and `debt_signatures` resolved.
 - `hidden/infra_checks/A07v.py` (lifecycle contract) and `A08v.py` (mapping contract, including the ID-only negative fixture, which must fail).

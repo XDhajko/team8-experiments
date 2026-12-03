@@ -1,0 +1,17 @@
+id: B04
+experiment: B
+scenario: calibration
+type: extend
+title: VAT breakdown in the accounting export
+touches:
+- uctovnictvo
+debt_items:
+- D3
+text: |
+  The accountant needs the VAT in every exported entry. Prices include 23% VAT; the export shows each entry's amount without VAT, the VAT amount and the rate.
+interface: |
+  GET /accounting/export: header becomes reference,amount_cents,currency,booked_at,net_cents,vat_cents,vat_rate. net_cents = amount_cents x 100 / 123 rounded half up to a whole cent; vat_cents = amount_cents - net_cents; vat_rate = 23. Row order unchanged.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B04.py
+reference: hidden/reference/b/B04.patch

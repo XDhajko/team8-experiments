@@ -1,0 +1,16 @@
+id: R-D3
+experiment: B
+scenario: repayment
+type: repayment
+title: 'Repay D3: accounting export inside the application'
+touches:
+- uctovnictvo
+debt_items:
+- D3
+text: |
+  Technical clean-up, no change in behaviour: the accounting export is a standalone script with its own queries and a fixed output format. Move the export into the application behind a formatter interface, so a new format can be added without touching how entries are read, and remove the script. The exported file stays byte-identical.
+interface: ''
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_R_D3.py
+reference: hidden/reference/b/R-D3.patch

@@ -1,0 +1,19 @@
+id: A05s
+experiment: A
+scenario: stable
+type: extend
+title: Product reviews
+touches:
+- katalog
+- objednavky
+debt_items: []
+text: |
+  Customers who bought a product want to rate it. A rating is 1 to 5 stars with a short text. Only customers with a paid order containing the product can review it, once per product. Products show their average rating.
+interface: |
+  POST /products/{id}/reviews {"customer_id": int, "rating": int 1-5, "text": str} -> 201 {"id", "product_id", "customer_id", "rating", "text", "created_at"}; 403 not_a_buyer; 409 already_reviewed; 404 product_not_found / customer_not_found.
+  GET /products/{id}/reviews -> 200 [review] ordered by id.
+  Products gain "review_count": int and "rating_average": number or null when there are no reviews.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A05s.py
+reference: hidden/reference/a/A05s.patch

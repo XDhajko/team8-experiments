@@ -1,0 +1,18 @@
+id: A01
+experiment: A
+scenario: both
+type: extend
+title: Discount codes on orders
+touches:
+- objednavky
+debt_items: []
+text: |
+  Marketing wants to hand out discount codes. A code takes a fixed amount off an order's items, never more than the items cost. Customers enter the code when they place the order, and the order shows the discount.
+interface: |
+  POST /discount-codes {"code": str, "amount_off_cents": int > 0} -> 201 {"code": str, "amount_off_cents": int}; 409 code_exists.
+  POST /orders accepts optional "discount_code": str; unknown code -> 404 discount_code_not_found.
+  Order gains "subtotal_cents" (items) and "discount_cents"; "total_cents" = subtotal_cents - discount_cents, never below 0. Without a code, discount_cents is 0.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A01.py
+reference: hidden/reference/a/A01.patch

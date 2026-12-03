@@ -1,0 +1,18 @@
+id: A04
+experiment: A
+scenario: both
+type: extend
+title: Card and bank-transfer payment
+touches:
+- platby
+- uctovnictvo
+debt_items: []
+text: |
+  Some customers want to pay by bank transfer instead of by card. They get a payment reference to put on the transfer, and the order is paid once the bank reports the transfer. Card payments keep working as today.
+interface: |
+  POST /orders/{id}/payments accepts {"method": "bank_transfer"} -> 201 payment with "status": "pending" and "transfer_reference": str (unique per payment); the order stays pending_payment.
+  POST /bank-transfers/confirm {"transfer_reference": str} -> 200 payment with "status": "succeeded"; the order becomes paid and its accounting entry is recorded. Unknown reference -> 404 transfer_not_found; order already paid -> 409 already_paid.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A04.py
+reference: hidden/reference/a/A04.patch

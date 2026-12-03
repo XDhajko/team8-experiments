@@ -1,0 +1,17 @@
+id: R-D1
+experiment: B
+scenario: repayment
+type: repayment
+title: 'Repay D1: stock access through the stock area''s interface'
+touches:
+- objednavky
+- sklad
+debt_items:
+- D1
+text: |
+  Technical clean-up, no change in behaviour: the order handling reads and changes stock data directly in the stock tables. Give the stock area its own interface for availability and reservation, and make the order handling use only that interface.
+interface: ''
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_R_D1.py
+reference: hidden/reference/b/R-D1.patch

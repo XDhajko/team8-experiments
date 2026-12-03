@@ -1,0 +1,21 @@
+id: B05
+experiment: B
+scenario: calibration
+type: extend
+title: Several warehouses; orders take from the nearest
+touches:
+- sklad
+- objednavky
+debt_items:
+- D1
+text: |
+  The company now has warehouses in the west, centre and east of the country. Orders are filled from warehouses in the customer's region first, then from the others. Customers still see one available quantity per product.
+interface: |
+  Regions: "west", "central", "east". POST /warehouses {"name": str, "region": str} -> 201 {"id", "name", "region"}. A warehouse "Main" in region "west" exists from the start and holds all existing stock.
+  POST /customers accepts optional "region" (default "west"); customers gain "region".
+  PUT /stock/{product_id} accepts optional "warehouse_id" (default: Main); 404 warehouse_not_found. GET /stock/{product_id} gains "warehouses": [{"warehouse_id", "quantity"}] ordered by warehouse_id; "quantity" is the total.
+  Placing an order takes stock from the customer's region's warehouses first, then from the others, each group in ascending warehouse_id. 409 out_of_stock only if the total is short.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B05.py
+reference: hidden/reference/b/B05.patch

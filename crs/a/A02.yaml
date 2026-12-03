@@ -1,0 +1,17 @@
+id: A02
+experiment: A
+scenario: both
+type: extend
+title: Stock availability on the product page
+touches:
+- katalog
+- sklad
+debt_items: []
+text: |
+  Customers want to see whether a product is in stock before they order it. Show how many units are available on every product.
+interface: |
+  GET /products and GET /products/{id}: each product gains "available": int >= 0, the quantity that can be ordered right now.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/a/test_A02.py
+reference: hidden/reference/a/A02.patch

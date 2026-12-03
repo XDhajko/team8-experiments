@@ -1,0 +1,16 @@
+id: B07
+experiment: B
+scenario: calibration
+type: extend
+title: Search products by name
+touches:
+- katalog
+debt_items: []
+text: |
+  Customers want to find products by typing part of their name. The search works together with the category filter.
+interface: |
+  GET /products?q={text} returns products whose name contains the text, ignoring case. It combines with category_id.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B07.py
+reference: hidden/reference/b/B07.patch

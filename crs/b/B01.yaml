@@ -1,0 +1,18 @@
+id: B01
+experiment: B
+scenario: calibration
+type: extend
+title: Product categories and filtering
+touches:
+- katalog
+debt_items: []
+text: |
+  Customers want to browse products by category. Staff create categories and put each product in at most one; the product list can be filtered by category.
+interface: |
+  POST /categories {"name": str} -> 201 {"id", "name"}; 409 category_exists.
+  PUT /products/{id}/category {"category_id": int} -> 200 product; 404 category_not_found. Products gain "category_id": int or null.
+  GET /products?category_id={id} returns only that category's products.
+contract: null
+requires_services: []
+hidden_tests: hidden/tests/b/test_B01.py
+reference: hidden/reference/b/B01.patch
