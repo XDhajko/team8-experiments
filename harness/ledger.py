@@ -1,7 +1,10 @@
-"""Token and dollar accounting for one session (WP1). The global spend guard lives in orchestrate.py (WP11)."""
+"""Token and dollar accounting: one session's ledger (WP1) and the global spend file all workers share (WP11)."""
 from __future__ import annotations
 
+import fcntl
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 # Claude Haiku 5.5, USD per million tokens, prompts <= 100K tokens (protocol "Prices used").
 # The prompt-size guard (95K) keeps every request in this tier.
@@ -45,9 +48,13 @@ class SessionLedger:
         self.per_request.append(row)
         return row
 
-    def mark_infra_attempt(self, tokens_before: int) -> None:
-        """Tokens spent since tokens_before belong to an attempt that ended in an infrastructure error."""
-        self.infra_attempt_tokens += self.total - tokens_before
+    def absorb_failed(self, failed: "SessionLedger") -> None:
+        """Fold in an attempt that ended in an infrastructure error: its tokens count toward the CR, flagged."""
+        for k in PRICE_PER_MTOK:
+            setattr(self, k, getattr(self, k) + getattr(failed, k))
+        self.requests += failed.requests
+        self.per_request = failed.per_request + self.per_request
+        self.infra_attempt_tokens += failed.total + failed.infra_attempt_tokens
 
     def as_log(self, tool_calls: int) -> dict:
         """The `usage` block of contracts/log_schema.json."""
@@ -57,3 +64,27 @@ class SessionLedger:
             "requests": self.requests, "tool_calls": tool_calls, "usd": round(self.usd, 6),
             "per_request": self.per_request, "infra_attempt_tokens": self.infra_attempt_tokens,
         }
+
+
+class SpendPaused(Exception):
+    """Global spend reached the limit; the run stops before its next step and resumes later."""
+
+
+def _locked(path: Path, mode: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = path.open(mode)
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def spend_add(path: Path, run_id: str, step: str, usd: float) -> None:
+    """Append one spend record; every worker writes to the same file under an exclusive lock."""
+    with _locked(path, "a") as f:
+        f.write(json.dumps({"run_id": run_id, "step": step, "usd": usd}) + "\n")
+
+
+def spend_total(path: Path) -> float:
+    if not path.exists():
+        return 0.0
+    with _locked(path, "r") as f:
+        return sum(json.loads(line)["usd"] for line in f if line.strip())

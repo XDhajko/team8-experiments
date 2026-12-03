@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import json
+import shlex
+import subprocess
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace as NS
 
 
@@ -66,3 +70,34 @@ class MockClient:
         self.requests: list[dict] = []
         self.count_calls: list[dict] = []
         self.messages = _Messages(self)
+
+
+def reference_script(workdir: Path, patch: Path | None) -> list[dict]:
+    """A scripted 'agent' that delivers the reference solution through the normal tools, so --mock runs exercise
+    evaluation, logging and checkpoints end to end. If the patch is missing or does not apply, it only answers."""
+    done = turn({"type": "text", "text": "Done."})
+    if patch is None or not patch.is_file():
+        return [done]
+    with tempfile.TemporaryDirectory() as tmp:
+        clone = Path(tmp) / "c"
+        subprocess.run(["git", "clone", "-q", str(workdir), str(clone)], check=True)
+        if subprocess.run(["git", "-C", str(clone), "apply", str(patch.resolve())], capture_output=True).returncode:
+            return [done]
+        status = subprocess.run(["git", "-C", str(clone), "status", "--porcelain", "-uall"],
+                                capture_output=True, text=True, check=True).stdout.splitlines()
+        script = []
+        for line in status:
+            path = line[3:]
+            if line[:2].strip() == "D":
+                script.append(turn(tool_use("run_shell", {"command": f"rm -f {shlex.quote(path)}"})))
+            else:
+                script.append(turn(tool_use("write_file", {"path": path, "content": (clone / path).read_text()})))
+    return script + [done]
+
+
+def phase0_script(document: str) -> list[dict]:
+    body = ("# Design\n\n| ID | Decision | Reason | Category |\n| --- | --- | --- | --- |\n"
+            "| DEC-01 | Orders own order data | mock | module boundary |\n")
+    if document.endswith("architecture.md"):
+        body += "\n| ID | Decision | Trigger event |\n| --- | --- | --- |\n| DEF-01 | Database | mock |\n"
+    return [turn(tool_use("write_file", {"path": document, "content": body})), turn({"type": "text", "text": "Done."})]

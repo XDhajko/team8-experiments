@@ -8,3 +8,4 @@ __pycache__/
 tasks/logs/
 API-key-*
 *.env
+mock/
