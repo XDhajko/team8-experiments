@@ -1,0 +1,66 @@
+diff --git a/app/platby/api.py b/app/platby/api.py
+index bab9784..588e0c3 100644
+--- a/app/platby/api.py
++++ b/app/platby/api.py
+@@ -2,10 +2,10 @@ import paylib
+ 
+ 
+ def charge_card(*, card_number: str, amount_cents: int, currency: str) -> bool:
+-    euros, cents = divmod(amount_cents, 100)
+-    code = paylib.charge(card_number, f"{euros}.{cents:02d}", currency)
+-    if code == paylib.CARD_DECLINED:
++    try:
++        paylib.charge(
++            card_number=card_number, amount_cents=amount_cents, currency=currency
++        )
++    except paylib.CardDeclined:
+         return False
+-    if code != paylib.OK:
+-        raise ValueError(f"paylib returned error code {code}")
+     return True
+diff --git a/pyproject.toml b/pyproject.toml
+index 77752e5..6152848 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -3,7 +3,7 @@ name = "b-shop"
+ version = "0.1.0"
+ requires-python = "==3.12.*"
+ dependencies = [
+-    "paylib==1.0.0",
++    "paylib==2.0.0",
+     "fastapi==0.115.12",
+     "pydantic==2.14.4",
+     "uvicorn==0.34.2",
+@@ -27,4 +27,4 @@ package = false
+ testpaths = ["tests"]
+ 
+ [tool.uv.sources]
+-paylib = { path = "wheelhouse/paylib-1.0.0-py3-none-any.whl" }
++paylib = { path = "wheelhouse/paylib-2.0.0-py3-none-any.whl" }
+diff --git a/uv.lock b/uv.lock
+index 61c012e..fe9cba3 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -52,7 +52,7 @@ requires-dist = [
+     { name = "fpdf2", specifier = "==2.8.3" },
+     { name = "httpx", specifier = "==0.28.1" },
+     { name = "jinja2", specifier = "==3.1.6" },
+-    { name = "paylib", path = "wheelhouse/paylib-1.0.0-py3-none-any.whl" },
++    { name = "paylib", path = "wheelhouse/paylib-2.0.0-py3-none-any.whl" },
+     { name = "psycopg", extras = ["binary"], specifier = "==3.2.9" },
+     { name = "pydantic", specifier = "==2.14.4" },
+     { name = "pymysql", specifier = "==1.1.1" },
+@@ -320,10 +320,10 @@ wheels = [
+ 
+ [[package]]
+ name = "paylib"
+-version = "1.0.0"
+-source = { path = "wheelhouse/paylib-1.0.0-py3-none-any.whl" }
++version = "2.0.0"
++source = { path = "wheelhouse/paylib-2.0.0-py3-none-any.whl" }
+ wheels = [
+-    { filename = "paylib-1.0.0-py3-none-any.whl", hash = "sha256:4b6635cadda55df76dea2767f8da07ee37fc93558c5759ff4fb0cc174b2934b2" },
++    { filename = "paylib-2.0.0-py3-none-any.whl", hash = "sha256:87b907d998f79b71802d148d0ad8a9e250b51044f8fdd47a319bf34513315b3a" },
+ ]
+ 
+ [[package]]

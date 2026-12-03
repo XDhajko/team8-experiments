@@ -1,0 +1,82 @@
+diff --git a/app/objednavky/routes.py b/app/objednavky/routes.py
+index 63fb193..3e40524 100644
+--- a/app/objednavky/routes.py
++++ b/app/objednavky/routes.py
+@@ -39,7 +39,10 @@ def get_order(id: int):
+     with connect() as db:
+         order = get_order_summary(db, id)
+         items = repository.list_order_items(db, id)
+-        return {**order, "reference": reference(id), "items": items}
++        result = {**order, "reference": reference(id), "items": items}
++        if order["status"] == "refunded":
++            result["refund"] = {"amount_cents": order["total_cents"], "status": "succeeded"}
++        return result
+ 
+ 
+ class ClockBody(Body):
+diff --git a/app/platby/routes.py b/app/platby/routes.py
+index 9580277..e9d63ad 100644
+--- a/app/platby/routes.py
++++ b/app/platby/routes.py
+@@ -9,6 +9,8 @@ from app.objednavky.api import expire_orders, get_order_summary, mark_paid, refe
+ from app.uctovnictvo.api import record_entry
+ from app.web import ApiError, Body
+ 
++from app.objednavky.repository import list_order_items
++
+ from . import repository
+ from .api import charge_card
+ 
+@@ -27,7 +29,7 @@ def create_payment(id: int, body: PaymentBody):
+         order = get_order_summary(db, id)
+         if order["status"] == "expired":
+             raise ApiError(409, "order_expired")
+-        if order["status"] == "paid":
++        if order["status"] in {"paid", "refunded"}:
+             raise ApiError(409, "already_paid")
+ 
+         if body.method == "bank_transfer":
+@@ -90,9 +92,27 @@ def confirm_transfer(body: TransferBody):
+         order = get_order_summary(db, payment["order_id"])
+         if order["status"] == "expired":
+             raise ApiError(409, "order_expired")
+-        if order["status"] == "paid":
++        if order["status"] in {"paid", "refunded"}:
+             raise ApiError(409, "already_paid")
+         payment = db.execute("UPDATE payments SET status = 'succeeded' WHERE id = ? RETURNING *",
+                              (payment["id"],)).fetchone()
+         record_payment(db, payment, timestamp())
+         return dict(payment)
++
++
++@router.post("/orders/{id}/refund")
++def refund_order(id: int):
++    with connect(write=True) as db:
++        order = get_order_summary(db, id)
++        if order["status"] == "refunded":
++            raise ApiError(409, "already_refunded")
++        if order["status"] != "paid":
++            raise ApiError(409, "order_not_paid")
++        db.execute("UPDATE payments SET status = 'refunded' WHERE order_id = ? AND status = 'succeeded'",
++                   (id,))
++        db.execute("UPDATE orders SET status = 'refunded' WHERE id = ?", (id,))
++        record_entry(db, reference=reference(id), amount_cents=-order["total_cents"],
++                     currency=order["currency"], booked_at=timestamp())
++        return {**order, "status": "refunded", "reference": reference(id),
++                "items": list_order_items(db, id),
++                "refund": {"amount_cents": order["total_cents"], "status": "succeeded"}}
+diff --git a/app/uctovnictvo/migrations/010_refunds.sql b/app/uctovnictvo/migrations/010_refunds.sql
+new file mode 100644
+index 0000000..4a99b70
+--- /dev/null
++++ b/app/uctovnictvo/migrations/010_refunds.sql
+@@ -0,0 +1,9 @@
++BEGIN;
++CREATE TABLE accounting_entries_new (
++    id INTEGER PRIMARY KEY, reference TEXT NOT NULL, amount_cents INTEGER NOT NULL,
++    currency TEXT NOT NULL, booked_at TEXT NOT NULL
++);
++INSERT INTO accounting_entries_new SELECT * FROM accounting_entries;
++DROP TABLE accounting_entries;
++ALTER TABLE accounting_entries_new RENAME TO accounting_entries;
++COMMIT;

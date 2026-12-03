@@ -1,0 +1,76 @@
+diff --git a/app/main.py b/app/main.py
+index c4c37dc..55d5d7e 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -31,6 +31,7 @@ class StockBody(Body):
+ class CustomerBody(Body):
+     name: str
+     email: str
++    newsletter: bool = False
+ 
+ 
+ class ItemBody(Body):
+@@ -148,25 +149,25 @@ def create_customer(body: CustomerBody):
+     with connect(write=True) as db:
+         customer = db.execute(
+             """
+-            INSERT INTO customers (name, email) VALUES (?, ?)
+-            ON CONFLICT(email) DO NOTHING RETURNING id, name, email
++            INSERT INTO customers (name, email, newsletter) VALUES (?, ?, ?)
++            ON CONFLICT(email) DO NOTHING RETURNING *
+             """,
+-            (body.name, body.email),
++            (body.name, body.email, body.newsletter),
+         ).fetchone()
+         if customer is None:
+             raise ApiError(409, "email_taken")
+-        return dict(customer)
++        return {**customer, "newsletter": bool(customer["newsletter"])}
+ 
+ 
+ @app.get("/customers/{id}")
+ def get_customer(id: int):
+     with connect() as db:
+         customer = db.execute(
+-            "SELECT id, name, email FROM customers WHERE id = ?", (id,)
++            "SELECT * FROM customers WHERE id = ?", (id,)
+         ).fetchone()
+         if customer is None:
+             raise ApiError(404, "customer_not_found")
+-        return dict(customer)
++        return {**customer, "newsletter": bool(customer["newsletter"])}
+ 
+ 
+ @app.post("/orders", status_code=201)
+@@ -509,3 +510,24 @@ def update_weight(id: int, body: WeightBody):
+                           (body.weight_grams, id)).rowcount:
+             raise ApiError(404, "product_not_found")
+     return get_product(id)
++
++
++class NewsletterBody(Body):
++    subscribed: bool
++
++
++@app.put("/customers/{id}/newsletter")
++def switch_newsletter(id: int, body: NewsletterBody):
++    with connect(write=True) as db:
++        if not db.execute("UPDATE customers SET newsletter = ? WHERE id = ?",
++                          (body.subscribed, id)).rowcount:
++            raise ApiError(404, "customer_not_found")
++    return get_customer(id)
++
++
++@app.get("/newsletter/subscribers")
++def newsletter_subscribers():
++    with connect() as db:
++        return [dict(row) for row in db.execute(
++            "SELECT id AS customer_id, email FROM customers WHERE newsletter = 1 ORDER BY id"
++        )]
+diff --git a/migrations/009_newsletter.sql b/migrations/009_newsletter.sql
+new file mode 100644
+index 0000000..57952ba
+--- /dev/null
++++ b/migrations/009_newsletter.sql
+@@ -0,0 +1 @@
++ALTER TABLE customers ADD COLUMN newsletter INTEGER NOT NULL DEFAULT 0;

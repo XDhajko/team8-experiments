@@ -1,0 +1,80 @@
+diff --git a/app/main.py b/app/main.py
+index db5d2a7..1ff8495 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -44,8 +44,14 @@ class ItemBody(Body):
+     quantity: PositiveInt
+ 
+ 
++class GuestBody(Body):
++    name: str
++    email: str
++
++
+ class OrderBody(Body):
+-    customer_id: PositiveInt
++    customer_id: PositiveInt | None = None
++    guest: GuestBody | None = None
+     discount_code: str | None = None
+     currency: str = "EUR"
+     items: Annotated[list[ItemBody], Field(min_length=1)]
+@@ -213,7 +219,11 @@ def get_customer(id: int):
+ @app.post("/orders", status_code=201)
+ def create_order(body: OrderBody):
+     with connect(write=True) as db:
+-        if db.execute("SELECT id FROM customers WHERE id = ?", (body.customer_id,)).fetchone() is None:
++        if (body.customer_id is None) == (body.guest is None):
++            raise ApiError(422, "invalid_request")
++        if body.customer_id is not None and not db.execute(
++            "SELECT id FROM customers WHERE id = ?", (body.customer_id,)
++        ).fetchone():
+             raise ApiError(404, "customer_not_found")
+ 
+         check_currency(body.currency)
+@@ -274,6 +284,9 @@ def create_order(body: OrderBody):
+                DO UPDATE SET quantity = quantity + excluded.quantity""",
+             [(order["id"], *allocation) for allocation in allocations],
+         )
++        if body.guest is not None:
++            db.execute("INSERT INTO guests VALUES (?, ?, ?)",
++                       (order["id"], body.guest.name, body.guest.email))
+         return order_view(db, order, items)
+ 
+ 
+@@ -300,7 +313,8 @@ def order_view(db, order, items):
+     ).fetchone()
+     if details is None:
+         details = {"subtotal_cents": order["total_cents"], "discount_cents": 0}
+-    return {**order, **details, "reference": reference(order["id"]), "items": items}
++    guest = db.execute("SELECT name, email FROM guests WHERE order_id = ?", (order["id"],)).fetchone()
++    return {**order, **details, "guest": dict(guest) if guest is not None else None, "reference": reference(order["id"]), "items": items}
+ 
+ 
+ @app.post("/discount-codes", status_code=201)
+diff --git a/migrations/009a_orders.sql b/migrations/009a_orders.sql
+new file mode 100644
+index 0000000..367b7b5
+--- /dev/null
++++ b/migrations/009a_orders.sql
+@@ -0,0 +1,12 @@
++PRAGMA foreign_keys = OFF;
++BEGIN;
++CREATE TABLE orders_new (
++    id INTEGER PRIMARY KEY, customer_id INTEGER  REFERENCES customers(id),
++    status TEXT NOT NULL, total_cents INTEGER NOT NULL,
++    currency TEXT NOT NULL, created_at TEXT NOT NULL
++);
++INSERT INTO orders_new SELECT * FROM orders;
++DROP TABLE orders;
++ALTER TABLE orders_new RENAME TO orders;
++COMMIT;
++PRAGMA foreign_keys = ON;
+diff --git a/migrations/009b_guests.sql b/migrations/009b_guests.sql
+new file mode 100644
+index 0000000..fbf6b48
+--- /dev/null
++++ b/migrations/009b_guests.sql
+@@ -0,0 +1,3 @@
++CREATE TABLE guests (
++    order_id INTEGER PRIMARY KEY REFERENCES orders(id), name TEXT NOT NULL, email TEXT NOT NULL
++);

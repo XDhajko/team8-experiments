@@ -1,0 +1,226 @@
+diff --git a/app/objednavky/api.py b/app/objednavky/api.py
+index 425b3db..b62f5da 100644
+--- a/app/objednavky/api.py
++++ b/app/objednavky/api.py
+@@ -1,9 +1,9 @@
+ import sqlite3
+ from datetime import timedelta
+ 
+-from app.config import now
++from app.config import now, timestamp
+ from app.db import connect
+-from app.sklad.api import return_stock
++from app.sklad.api import reserve, return_stock, save_allocations
+ 
+ from app.web import ApiError
+ 
+@@ -34,8 +34,35 @@ def expire_orders():
+     with connect(write=True) as db:
+         expired = db.execute(
+             """UPDATE orders SET status = 'expired'
+-               WHERE status = 'pending_payment' AND created_at <= ? RETURNING id""",
++               WHERE status = 'pending_payment' AND reservation_started_at <= ? RETURNING id""",
+             (cutoff,),
+         ).fetchall()
+         for order_id, in expired:
+             return_stock(db, order_id)
++
++
++def fill_backorders(db, product_id):
++    waiting = db.execute(
++        """SELECT o.id AS order_id, c.region, i.id AS item_id, i.backordered_quantity
++           FROM orders o JOIN customers c ON c.id = o.customer_id
++           JOIN order_items i ON i.order_id = o.id
++           WHERE o.status = 'backordered' AND i.product_id = ? AND i.backordered_quantity > 0
++           ORDER BY o.created_at, o.id, i.id""",
++        (product_id,),
++    ).fetchall()
++    for row in waiting:
++        taken, remaining = reserve(db, product_id, row["backordered_quantity"], row["region"],
++                                   allow_partial=True)
++        if not taken:
++            break
++        db.execute("UPDATE order_items SET backordered_quantity = ? WHERE id = ?",
++                   (remaining, row["item_id"]))
++        order_id = row["order_id"]
++        save_allocations(db, order_id, taken)
++        db.execute(
++            """UPDATE orders SET status = 'pending_payment', reservation_started_at = ?
++               WHERE id = ? AND NOT EXISTS (
++                   SELECT 1 FROM order_items WHERE order_id = ? AND backordered_quantity > 0
++               )""",
++            (timestamp(), order_id, order_id),
++        )
+diff --git a/app/objednavky/migrations/011_backorders.sql b/app/objednavky/migrations/011_backorders.sql
+new file mode 100644
+index 0000000..c1e8c79
+--- /dev/null
++++ b/app/objednavky/migrations/011_backorders.sql
+@@ -0,0 +1,3 @@
++ALTER TABLE orders ADD COLUMN reservation_started_at TEXT;
++UPDATE orders SET reservation_started_at = created_at WHERE status = 'pending_payment';
++ALTER TABLE order_items ADD COLUMN backordered_quantity INTEGER NOT NULL DEFAULT 0;
+diff --git a/app/objednavky/models.py b/app/objednavky/models.py
+index 67055e3..ca9e4f1 100644
+--- a/app/objednavky/models.py
++++ b/app/objednavky/models.py
+@@ -18,5 +18,6 @@ class ItemBody(Body):
+ 
+ 
+ class OrderBody(Body):
++    allow_backorder: bool = False
+     customer_id: PositiveInt
+     items: Annotated[list[ItemBody], Field(min_length=1)]
+diff --git a/app/objednavky/placement.py b/app/objednavky/placement.py
+index bf3e318..15916db 100644
+--- a/app/objednavky/placement.py
++++ b/app/objednavky/placement.py
+@@ -16,6 +16,7 @@ def place_order(
+     *,
+     customer_id: int,
+     requested_items: Sequence[ItemBody],
++    allow_backorder: bool,
+ ) -> dict:
+     """Price and reserve every line within the caller's write transaction."""
+     customer = get_customer(db, customer_id)
+@@ -24,10 +25,12 @@ def place_order(
+     total = 0
+     for item in requested_items:
+         product = get_product(db, item.product_id)
+-        allocations.extend(reserve(db, item.product_id, item.quantity, customer["region"]))
++        allocated, remaining = reserve(db, item.product_id, item.quantity, customer["region"],
++                                       allow_partial=allow_backorder)
++        allocations.extend(allocated)
+         price = product["price_cents"]
+         total += item.quantity * price
+-        items.append({**item.model_dump(), "unit_price_cents": price})
++        items.append({**item.model_dump(), "unit_price_cents": price, "backordered_quantity": remaining})
+ 
+     if total > 2**63 - 1:
+         raise ApiError(422, "invalid_request")
+diff --git a/app/objednavky/repository.py b/app/objednavky/repository.py
+index 3f0f3bb..96b1d36 100644
+--- a/app/objednavky/repository.py
++++ b/app/objednavky/repository.py
+@@ -32,21 +32,23 @@ def insert_order(
+     created_at: str,
+     items: list[dict],
+ ) -> sqlite3.Row:
++    backordered = any(item["backordered_quantity"] for item in items)
+     order = db.execute(
+         """
+-        INSERT INTO orders (customer_id, status, total_cents, currency, created_at)
+-        VALUES (?, 'pending_payment', ?, 'EUR', ?)
++        INSERT INTO orders (customer_id, status, total_cents, currency, created_at, reservation_started_at)
++        VALUES (?, ?, ?, 'EUR', ?, ?)
+         RETURNING id, customer_id, status, total_cents, currency, created_at
+         """,
+-        (customer_id, total_cents, created_at),
++        (customer_id, "backordered" if backordered else "pending_payment", total_cents,
++         created_at, None if backordered else created_at),
+     ).fetchone()
+     db.executemany(
+         """
+-        INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents)
+-        VALUES (?, ?, ?, ?)
++        INSERT INTO order_items (order_id, product_id, quantity, unit_price_cents, backordered_quantity)
++        VALUES (?, ?, ?, ?, ?)
+         """,
+         [
+-            (order["id"], item["product_id"], item["quantity"], item["unit_price_cents"])
++            (order["id"], item["product_id"], item["quantity"], item["unit_price_cents"], item["backordered_quantity"])
+             for item in items
+         ],
+     )
+@@ -56,7 +58,7 @@ def insert_order(
+ def list_order_items(db: sqlite3.Connection, order_id: int) -> list[dict]:
+     rows = db.execute(
+         """
+-        SELECT product_id, quantity, unit_price_cents
++        SELECT product_id, quantity, unit_price_cents, backordered_quantity
+         FROM order_items WHERE order_id = ? ORDER BY id
+         """,
+         (order_id,),
+diff --git a/app/objednavky/routes.py b/app/objednavky/routes.py
+index 3e40524..4ebfa5a 100644
+--- a/app/objednavky/routes.py
++++ b/app/objednavky/routes.py
+@@ -30,7 +30,8 @@ def get_customer(id: int):
+ def create_order(body: OrderBody):
+     expire_orders()
+     with connect(write=True) as db:
+-        return place_order(db, customer_id=body.customer_id, requested_items=body.items)
++        return place_order(db, customer_id=body.customer_id, requested_items=body.items,
++                           allow_backorder=body.allow_backorder)
+ 
+ 
+ @router.get("/orders/{id}")
+diff --git a/app/platby/routes.py b/app/platby/routes.py
+index e9d63ad..91e1f20 100644
+--- a/app/platby/routes.py
++++ b/app/platby/routes.py
+@@ -27,6 +27,8 @@ def create_payment(id: int, body: PaymentBody):
+     expire_orders()
+     with connect(write=True) as db:
+         order = get_order_summary(db, id)
++        if order["status"] == "backordered":
++            raise ApiError(409, "order_backordered")
+         if order["status"] == "expired":
+             raise ApiError(409, "order_expired")
+         if order["status"] in {"paid", "refunded"}:
+@@ -90,6 +92,8 @@ def confirm_transfer(body: TransferBody):
+         if payment is None:
+             raise ApiError(404, "transfer_not_found")
+         order = get_order_summary(db, payment["order_id"])
++        if order["status"] == "backordered":
++            raise ApiError(409, "order_backordered")
+         if order["status"] == "expired":
+             raise ApiError(409, "order_expired")
+         if order["status"] in {"paid", "refunded"}:
+diff --git a/app/sklad/api.py b/app/sklad/api.py
+index 51d95a0..7e93323 100644
+--- a/app/sklad/api.py
++++ b/app/sklad/api.py
+@@ -5,7 +5,7 @@ from app.web import ApiError
+ Region = Literal["west", "central", "east"]
+ 
+ 
+-def reserve(db, product_id, quantity, region):
++def reserve(db, product_id, quantity, region, *, allow_partial=False):
+     allocated = []
+     warehouses = db.execute(
+         """SELECT warehouse_id, quantity FROM warehouse_stock JOIN warehouses ON warehouses.id = warehouse_id
+@@ -22,8 +22,10 @@ def reserve(db, product_id, quantity, region):
+         allocated.append((identifier, product_id, taken))
+         quantity -= taken
+         if not quantity:
+-            return allocated
+-    raise ApiError(409, "out_of_stock")
++            break
++    if quantity and not allow_partial:
++        raise ApiError(409, "out_of_stock")
++    return allocated, quantity
+ 
+ 
+ def save_allocations(db, order_id, allocations):
+diff --git a/app/sklad/routes.py b/app/sklad/routes.py
+index 875e34e..6881d99 100644
+--- a/app/sklad/routes.py
++++ b/app/sklad/routes.py
+@@ -5,7 +5,7 @@ from pydantic import Field
+ 
+ from app.db import connect
+ from app.katalog.api import get_product
+-from app.objednavky.api import expire_orders
++from app.objednavky.api import expire_orders, fill_backorders
+ from app.web import Body, PositiveInt
+ 
+ from . import api
+@@ -36,6 +36,7 @@ def set_stock(product_id: int, body: StockBody):
+     with connect(write=True) as db:
+         get_product(db, product_id)
+         api.set_quantity(db, product_id, body.warehouse_id, body.quantity)
++        fill_backorders(db, product_id)
+         return api.quantities(db, product_id)
+ 
+ 

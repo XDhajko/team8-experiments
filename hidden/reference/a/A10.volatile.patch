@@ -1,0 +1,170 @@
+diff --git a/app/clock.py b/app/clock.py
+new file mode 100644
+index 0000000..f5227cc
+--- /dev/null
++++ b/app/clock.py
+@@ -0,0 +1,27 @@
++from datetime import UTC, datetime, timedelta
++
++from .db import connect
++
++
++def now():
++    with connect() as db:
++        minutes, = db.execute("SELECT minutes FROM test_clock WHERE id = 1").fetchone()
++    return datetime.now(UTC) + timedelta(minutes=minutes)
++
++
++def expire_orders():
++    cutoff = (now() - timedelta(minutes=15)).isoformat(timespec="microseconds")
++    with connect(write=True) as db:
++        expired = db.execute(
++            """UPDATE orders SET status = 'expired'
++               WHERE status = 'pending_payment' AND created_at <= ? RETURNING id""",
++            (cutoff,),
++        ).fetchall()
++        for order_id, in expired:
++            db.execute(
++                """INSERT INTO warehouse_stock (warehouse_id, product_id, quantity)
++                   SELECT warehouse_id, product_id, quantity FROM allocations WHERE order_id = ?
++                   ON CONFLICT(warehouse_id, product_id)
++                   DO UPDATE SET quantity = quantity + excluded.quantity""",
++                (order_id,),
++            )
+diff --git a/app/main.py b/app/main.py
+index 1ff8495..bc1ae32 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -4,7 +4,8 @@ import os
+ import re
+ 
+ import httpx
+-from datetime import UTC, datetime
++from datetime import UTC, datetime, timedelta
++import os
+ from typing import Annotated, Literal
+ 
+ from fastapi import FastAPI, Request
+@@ -13,6 +14,7 @@ from fastapi.responses import JSONResponse, Response
+ from pydantic import BaseModel, ConfigDict, Field
+ 
+ from .db import connect
++from .clock import expire_orders, now
+ from . import accounting
+ 
+ app = FastAPI()
+@@ -84,7 +86,7 @@ async def invalid_request(request: Request, error: RequestValidationError):
+ 
+ 
+ def timestamp():
+-    return datetime.now(UTC).isoformat(timespec="microseconds")
++    return now().isoformat(timespec="microseconds")
+ 
+ 
+ def reference(order_id):
+@@ -108,6 +110,7 @@ def create_product(body: ProductBody):
+ 
+ @app.get("/products")
+ def list_products():
++    expire_orders()
+     with connect() as db:
+         return [with_prices(db, row) for row in db.execute(
+             "SELECT id, name, price_cents, currency, available FROM catalog_products ORDER BY id"
+@@ -116,6 +119,7 @@ def list_products():
+ 
+ @app.get("/products/{id}")
+ def get_product(id: int):
++    expire_orders()
+     with connect() as db:
+         product = db.execute(
+             "SELECT id, name, price_cents, currency, available FROM catalog_products WHERE id = ?", (id,)
+@@ -143,6 +147,7 @@ def list_warehouses():
+ 
+ @app.put("/stock/{product_id}")
+ def set_stock(product_id: int, body: StockBody):
++    expire_orders()
+     with connect(write=True) as db:
+         if not db.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone():
+             raise ApiError(404, "product_not_found")
+@@ -158,6 +163,7 @@ def set_stock(product_id: int, body: StockBody):
+ 
+ @app.get("/stock/{product_id}")
+ def get_stock(product_id: int):
++    expire_orders()
+     with connect() as db:
+         if not db.execute("SELECT id FROM products WHERE id = ?", (product_id,)).fetchone():
+             raise ApiError(404, "product_not_found")
+@@ -218,6 +224,7 @@ def get_customer(id: int):
+ 
+ @app.post("/orders", status_code=201)
+ def create_order(body: OrderBody):
++    expire_orders()
+     with connect(write=True) as db:
+         if (body.customer_id is None) == (body.guest is None):
+             raise ApiError(422, "invalid_request")
+@@ -292,6 +299,7 @@ def create_order(body: OrderBody):
+ 
+ @app.get("/orders/{id}")
+ def get_order(id: int):
++    expire_orders()
+     with connect() as db:
+         order = db.execute(
+             "SELECT id, customer_id, status, total_cents, currency, created_at FROM orders WHERE id = ?",
+@@ -331,12 +339,15 @@ def create_discount(body: DiscountBody):
+ 
+ @app.post("/orders/{id}/payments", status_code=201)
+ def create_payment(id: int, body: PaymentBody):
++    expire_orders()
+     with connect(write=True) as db:
+         order = db.execute(
+             "SELECT status, total_cents, currency FROM orders WHERE id = ?", (id,)
+         ).fetchone()
+         if order is None:
+             raise ApiError(404, "order_not_found")
++        if order["status"] == "expired":
++            raise ApiError(409, "order_expired")
+         if order["status"] == "paid":
+             raise ApiError(409, "already_paid")
+ 
+@@ -425,6 +436,7 @@ def record_payment(db, payment, booked_at):
+ 
+ @app.post("/bank-transfers/confirm")
+ def confirm_transfer(body: TransferBody):
++    expire_orders()
+     with connect(write=True) as db:
+         payment = db.execute(
+             "SELECT * FROM payments WHERE transfer_reference = ?", (body.transfer_reference,)
+@@ -432,6 +444,8 @@ def confirm_transfer(body: TransferBody):
+         if payment is None:
+             raise ApiError(404, "transfer_not_found")
+         status = db.execute("SELECT status FROM orders WHERE id = ?", (payment["order_id"],)).fetchone()
++        if status["status"] == "expired":
++            raise ApiError(409, "order_expired")
+         if status["status"] == "paid":
+             raise ApiError(409, "already_paid")
+         payment = db.execute(
+@@ -498,3 +512,16 @@ async def route_payments(request: Request, call_next):
+         return JSONResponse({"error": "payments_unavailable"}, status_code=503)
+     return Response(response.content, status_code=response.status_code,
+                     media_type=response.headers.get("content-type"))
++
++
++class ClockBody(Body):
++    minutes: PositiveInt
++
++
++if os.environ.get("TEST_CLOCK_ENABLED") == "1":
++    @app.post("/test/advance-clock")
++    def advance_clock(body: ClockBody):
++        with connect(write=True) as db:
++            db.execute("UPDATE test_clock SET minutes = minutes + ? WHERE id = 1", (body.minutes,))
++        expire_orders()
++        return {"now": timestamp()}
+diff --git a/migrations/010_expiry.sql b/migrations/010_expiry.sql
+new file mode 100644
+index 0000000..e7a3051
+--- /dev/null
++++ b/migrations/010_expiry.sql
+@@ -0,0 +1,2 @@
++CREATE TABLE test_clock (id INTEGER PRIMARY KEY CHECK(id = 1), minutes INTEGER NOT NULL);
++INSERT INTO test_clock VALUES (1, 0);
