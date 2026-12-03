@@ -3,7 +3,11 @@ name = "team8-experiments"
 version = "0.1.0"
 description = "Harness, model and analysis for the Team 8 pre-registered experiments"
 requires-python = "==3.12.*"
-dependencies = []  # pinned per work package; uv.lock is committed
+dependencies = [
+    "import-linter==2.9",
+    "radon==6.0.1",
+    "sqlglot==28.10.1",
+]  # pinned per work package; uv.lock is committed
 
 [tool.uv]
 package = false
