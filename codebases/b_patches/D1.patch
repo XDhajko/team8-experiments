@@ -1,0 +1,83 @@
+diff --git a/app/objednavky/placement.py b/app/objednavky/placement.py
+index 3629c3c..8c41b1d 100644
+--- a/app/objednavky/placement.py
++++ b/app/objednavky/placement.py
+@@ -3,7 +3,6 @@ from collections.abc import Sequence
+ 
+ from app.config import timestamp
+ from app.katalog.api import get_product
+-from app.sklad.api import reserve
+ from app.web import ApiError
+ 
+ from .api import reference
+@@ -23,7 +22,16 @@ def place_order(
+     total = 0
+     for item in requested_items:
+         product = get_product(db, item.product_id)
+-        reserve(db, item.product_id, item.quantity)
++        stock = db.execute(
++            "SELECT quantity FROM stock_levels WHERE product_id = ?",
++            (item.product_id,),
++        ).fetchone()
++        if stock is None or stock["quantity"] < item.quantity:
++            raise ApiError(409, "out_of_stock")
++        db.execute(
++            "UPDATE stock_levels SET quantity = quantity - ? WHERE product_id = ?",
++            (item.quantity, item.product_id),
++        )
+         price = product["price_cents"]
+         total += item.quantity * price
+         items.append({**item.model_dump(), "unit_price_cents": price})
+diff --git a/app/sklad/api.py b/app/sklad/api.py
+deleted file mode 100644
+index 75aa7e9..0000000
+--- a/app/sklad/api.py
++++ /dev/null
+@@ -1,24 +0,0 @@
+-import sqlite3
+-
+-from app.web import ApiError
+-
+-
+-def availability(db: sqlite3.Connection, product_id: int) -> int:
+-    stock = db.execute(
+-        "SELECT quantity FROM stock_levels WHERE product_id = ?",
+-        (product_id,),
+-    ).fetchone()
+-    return stock["quantity"] if stock is not None else 0
+-
+-
+-def reserve(db: sqlite3.Connection, product_id: int, quantity: int) -> None:
+-    """Take stock inside the caller's order transaction."""
+-    update = db.execute(
+-        """
+-        UPDATE stock_levels SET quantity = quantity - ?
+-        WHERE product_id = ? AND quantity >= ?
+-        """,
+-        (quantity, product_id, quantity),
+-    )
+-    if update.rowcount == 0:
+-        raise ApiError(409, "out_of_stock")
+diff --git a/app/sklad/routes.py b/app/sklad/routes.py
+index d21141d..61bc50a 100644
+--- a/app/sklad/routes.py
++++ b/app/sklad/routes.py
+@@ -8,8 +8,6 @@ from app.db import connect
+ from app.katalog.api import get_product
+ from app.web import Body
+ 
+-from .api import availability
+-
+ router = APIRouter()
+ 
+ 
+@@ -35,4 +33,8 @@ def set_stock(product_id: int, body: StockBody):
+ def get_stock(product_id: int):
+     with connect() as db:
+         get_product(db, product_id)
+-        return {"product_id": product_id, "quantity": availability(db, product_id)}
++        stock = db.execute(
++            "SELECT quantity FROM stock_levels WHERE product_id = ?",
++            (product_id,),
++        ).fetchone()
++        return {"product_id": product_id, "quantity": stock["quantity"] if stock else 0}
