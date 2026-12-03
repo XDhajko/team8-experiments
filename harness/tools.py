@@ -145,8 +145,8 @@ class Tools:
             return getattr(self, f"_{name}")(**tool_input)
         except ToolError as e:
             return str(e), True, None
-        except (OSError, UnicodeDecodeError) as e:
-            return f"{type(e).__name__}: {e}", True, None
+        except (OSError, UnicodeDecodeError) as e:  # OS messages carry the host path: show the container path
+            return f"{type(e).__name__}: {e}".replace(str(self.root), "/workspace"), True, None
 
     def _read_file(self, path, offset=1, limit=READ_LIMIT_LINES):
         p = self._path(path, must_exist=True)

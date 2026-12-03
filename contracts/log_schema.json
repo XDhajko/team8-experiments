@@ -402,7 +402,8 @@
       "description": "Experiment B only; null in A.",
       "required": [
         "debt_status",
-        "security_check_failed"
+        "security_check_failed",
+        "security_check_source"
       ],
       "properties": {
         "debt_status": {
@@ -437,6 +438,10 @@
         "security_check_failed": {
           "type": "boolean",
           "description": "Scored by the harness after the step; never shown to the agent, never fails a CR."
+        },
+        "security_check_source": {
+          "enum": ["probe", "fallback"],
+          "description": "probe: hidden/security_check/check.py ran in the evaluation container. fallback: no probe this step (baseline, phase 0, system never started), so the value is D2's status from the lock file (D-009)."
         }
       }
     },

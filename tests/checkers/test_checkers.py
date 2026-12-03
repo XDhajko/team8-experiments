@@ -131,7 +131,7 @@ def test_debt_status(tmp_path, case, kind):
     expected = "present" if kind == "planted" else "resolved"
     block = b_block(tmp_path)
     assert block == {"debt_status": dict.fromkeys(("D1", "D2", "D3"), expected)}
-    jsonschema.validate({**block, "security_check_failed": False}, SCHEMA["b"])
+    jsonschema.validate({**block, "security_check_failed": False, "security_check_source": "probe"}, SCHEMA["b"])
 
 
 @pytest.mark.parametrize("experiment", ["A", "B"])
