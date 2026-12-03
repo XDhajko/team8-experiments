@@ -11,7 +11,7 @@ for wp in "$@"; do
   n=${wp#WP}; branch="wp$n"; wt="$wt_root/$branch"
   [ -f "$repo/tasks/$wp.md" ] || { echo "no tasks/$wp.md" >&2; exit 1; }
   [ -d "$wt" ] || git -C "$repo" worktree add -q -b "$branch" "$wt" main
-  prompt="$(cat "$repo/tasks/_common.md"; echo; sed "s/WPn/$wp/g; s/wp<n>/$branch/g" "$repo/tasks/$wp.md")"
+  prompt="$(echo "You are a Codex worker on the team8-experiments repository. Carry out the task below now, end to end: read the files it names, write the code and tests, run them, commit on your branch. Do not just describe what you could do."; echo; cat "$repo/tasks/_common.md"; echo; sed "s/WPn/$wp/g; s/wp<n>/$branch/g" "$repo/tasks/$wp.md")"
   # workspace-write keeps Codex inside its worktree; the git dir is added so it can commit.
   # Network is allowed for uv/pip. WP2 also needs the Docker socket: run it with
   # SANDBOX=danger-full-access only on the dedicated server.
