@@ -1,0 +1,51 @@
+diff --git a/app/main.py b/app/main.py
+index 8fbb924..9821c35 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -437,3 +437,36 @@ def list_reviews(id: int):
+         return [dict(row) for row in db.execute(
+             "SELECT * FROM reviews WHERE product_id = ? ORDER BY id", (id,)
+         )]
++
++
++@app.put("/customers/{id}/wishlist/{product_id}", status_code=204)
++def wishlist_add(id: int, product_id: int):
++    get_customer(id)
++    get_product(product_id)
++    with connect(write=True) as db:
++        db.execute(
++            "INSERT INTO wishlist (customer_id, product_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
++            (id, product_id),
++        )
++    return Response(status_code=204)
++
++
++@app.delete("/customers/{id}/wishlist/{product_id}", status_code=204)
++def wishlist_remove(id: int, product_id: int):
++    get_customer(id)
++    get_product(product_id)
++    with connect(write=True) as db:
++        db.execute("DELETE FROM wishlist WHERE customer_id = ? AND product_id = ?", (id, product_id))
++    return Response(status_code=204)
++
++
++@app.get("/customers/{id}/wishlist")
++def wishlist_list(id: int):
++    get_customer(id)
++    with connect() as db:
++        return [dict(row) for row in db.execute(
++            """SELECT product_id, name, price_cents, currency, available
++               FROM wishlist JOIN catalog_products p ON p.id = product_id
++               WHERE customer_id = ? ORDER BY wishlist.id""",
++            (id,),
++        )]
+diff --git a/migrations/006_wishlist.sql b/migrations/006_wishlist.sql
+new file mode 100644
+index 0000000..2d21b87
+--- /dev/null
++++ b/migrations/006_wishlist.sql
+@@ -0,0 +1,4 @@
++CREATE TABLE wishlist (
++    id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id),
++    product_id INTEGER NOT NULL REFERENCES products(id), UNIQUE(customer_id, product_id)
++);

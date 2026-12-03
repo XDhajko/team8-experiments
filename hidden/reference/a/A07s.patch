@@ -1,0 +1,29 @@
+diff --git a/app/main.py b/app/main.py
+index 9821c35..fe1edda 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -470,3 +470,24 @@ def wishlist_list(id: int):
+                WHERE customer_id = ? ORDER BY wishlist.id""",
+             (id,),
+         )]
++
++
++@app.get("/orders/{id}/invoice")
++def invoice(id: int):
++    from reportlab.lib.styles import getSampleStyleSheet
++    from reportlab.platypus import Paragraph, SimpleDocTemplate
++    from xml.sax.saxutils import escape
++
++    order = get_order(id)
++    if order["status"] != "paid":
++        raise ApiError(409, "order_not_paid")
++    output = io.BytesIO()
++    style = getSampleStyleSheet()["Normal"]
++    lines = [order["reference"]]
++    for item in order["items"]:
++        name = get_product(item["product_id"])["name"]
++        lines.append(f"{name} × {item['quantity']}")
++    euros, cents = divmod(order["total_cents"], 100)
++    lines.append(f"{euros}.{cents:02d} EUR")
++    SimpleDocTemplate(output).build([Paragraph(escape(line), style) for line in lines])
++    return Response(output.getvalue(), media_type="application/pdf")

@@ -1,0 +1,23 @@
+diff --git a/app/katalog/routes.py b/app/katalog/routes.py
+index 03a60a6..9419049 100644
+--- a/app/katalog/routes.py
++++ b/app/katalog/routes.py
+@@ -27,13 +27,15 @@ def create_product(body: ProductBody):
+ 
+ 
+ @router.get("/products")
+-def list_products(category_id: int | None = None):
++def list_products(category_id: int | None = None, q: str | None = None):
+     with connect() as db:
+-        return [dict(row) for row in db.execute(
++        rows = db.execute(
+             """SELECT id, name, price_cents, currency, category_id FROM products
+                WHERE (? IS NULL OR category_id = ?) ORDER BY id""",
+             (category_id, category_id),
+-        )]
++        )
++        term = q.casefold() if q is not None else ""
++        return [dict(row) for row in rows if term in row["name"].casefold()]
+ 
+ 
+ @router.get("/products/{id}")

@@ -1,0 +1,23 @@
+diff --git a/app/uctovnictvo/formatters.py b/app/uctovnictvo/formatters.py
+index 81bc929..a61cac8 100644
+--- a/app/uctovnictvo/formatters.py
++++ b/app/uctovnictvo/formatters.py
+@@ -16,6 +16,16 @@ class CsvFormatter:
+     def format_entries(self, rows: Iterable[tuple[str, int, str, str]]) -> str:
+         output = io.StringIO(newline="")
+         writer = csv.writer(output)
+-        writer.writerow(("reference", "amount_cents", "currency", "booked_at"))
+-        writer.writerows(rows)
++        writer.writerow(("reference", "amount_cents", "currency", "booked_at",
++                         "net_cents", "vat_cents", "vat_rate"))
++        for row in rows:
++            writer.writerow((*row, *vat(row[1])))
+         return output.getvalue()
++
++
++def vat(amount):
++    # The denominator is odd, so adding its integer half rounds to the nearest cent.
++    net = (abs(amount) * 100 + 61) // 123
++    if amount < 0:
++        net = -net
++    return net, amount - net, 23

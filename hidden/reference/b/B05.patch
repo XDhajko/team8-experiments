@@ -1,0 +1,305 @@
+diff --git a/app/objednavky/api.py b/app/objednavky/api.py
+index 046aab1..425b3db 100644
+--- a/app/objednavky/api.py
++++ b/app/objednavky/api.py
+@@ -38,5 +38,4 @@ def expire_orders():
+             (cutoff,),
+         ).fetchall()
+         for order_id, in expired:
+-            items = db.execute("SELECT product_id, quantity FROM order_items WHERE order_id = ?", (order_id,))
+-            return_stock(db, items)
++            return_stock(db, order_id)
+diff --git a/app/objednavky/models.py b/app/objednavky/models.py
+index 4371f0c..67055e3 100644
+--- a/app/objednavky/models.py
++++ b/app/objednavky/models.py
+@@ -2,12 +2,14 @@ from typing import Annotated
+ 
+ from pydantic import Field
+ 
++from app.sklad.api import Region
+ from app.web import Body, PositiveInt
+ 
+ 
+ class CustomerBody(Body):
+     name: str
+     email: str
++    region: Region = "west"
+ 
+ 
+ class ItemBody(Body):
+diff --git a/app/objednavky/placement.py b/app/objednavky/placement.py
+index 3629c3c..bf3e318 100644
+--- a/app/objednavky/placement.py
++++ b/app/objednavky/placement.py
+@@ -3,7 +3,7 @@ from collections.abc import Sequence
+ 
+ from app.config import timestamp
+ from app.katalog.api import get_product
+-from app.sklad.api import reserve
++from app.sklad.api import reserve, save_allocations
+ from app.web import ApiError
+ 
+ from .api import reference
+@@ -18,12 +18,13 @@ def place_order(
+     requested_items: Sequence[ItemBody],
+ ) -> dict:
+     """Price and reserve every line within the caller's write transaction."""
+-    get_customer(db, customer_id)
++    customer = get_customer(db, customer_id)
+     items = []
++    allocations = []
+     total = 0
+     for item in requested_items:
+         product = get_product(db, item.product_id)
+-        reserve(db, item.product_id, item.quantity)
++        allocations.extend(reserve(db, item.product_id, item.quantity, customer["region"]))
+         price = product["price_cents"]
+         total += item.quantity * price
+         items.append({**item.model_dump(), "unit_price_cents": price})
+@@ -32,4 +33,5 @@ def place_order(
+         raise ApiError(422, "invalid_request")
+ 
+     order = insert_order(db, customer_id, total, timestamp(), items)
++    save_allocations(db, order["id"], allocations)
+     return {**order, "reference": reference(order["id"]), "items": items}
+diff --git a/app/objednavky/repository.py b/app/objednavky/repository.py
+index e0e2bef..3f0f3bb 100644
+--- a/app/objednavky/repository.py
++++ b/app/objednavky/repository.py
+@@ -3,13 +3,13 @@ import sqlite3
+ from app.web import ApiError
+ 
+ 
+-def insert_customer(db: sqlite3.Connection, name: str, email: str) -> dict:
++def insert_customer(db: sqlite3.Connection, name: str, email: str, region: str) -> dict:
+     customer = db.execute(
+         """
+-        INSERT INTO customers (name, email) VALUES (?, ?)
+-        ON CONFLICT(email) DO NOTHING RETURNING id, name, email
++        INSERT INTO customers (name, email, region) VALUES (?, ?, ?)
++        ON CONFLICT(email) DO NOTHING RETURNING id, name, email, region
+         """,
+-        (name, email),
++        (name, email, region),
+     ).fetchone()
+     if customer is None:
+         raise ApiError(409, "email_taken")
+@@ -18,7 +18,7 @@ def insert_customer(db: sqlite3.Connection, name: str, email: str) -> dict:
+ 
+ def get_customer(db: sqlite3.Connection, customer_id: int) -> dict:
+     customer = db.execute(
+-        "SELECT id, name, email FROM customers WHERE id = ?", (customer_id,)
++        "SELECT id, name, email, region FROM customers WHERE id = ?", (customer_id,)
+     ).fetchone()
+     if customer is None:
+         raise ApiError(404, "customer_not_found")
+diff --git a/app/objednavky/routes.py b/app/objednavky/routes.py
+index 9efa62d..63fb193 100644
+--- a/app/objednavky/routes.py
++++ b/app/objednavky/routes.py
+@@ -17,7 +17,7 @@ router = APIRouter()
+ @router.post("/customers", status_code=201)
+ def create_customer(body: CustomerBody):
+     with connect(write=True) as db:
+-        return repository.insert_customer(db, body.name, body.email)
++        return repository.insert_customer(db, body.name, body.email, body.region)
+ 
+ 
+ @router.get("/customers/{id}")
+diff --git a/app/sklad/api.py b/app/sklad/api.py
+index 19bb851..51d95a0 100644
+--- a/app/sklad/api.py
++++ b/app/sklad/api.py
+@@ -1,32 +1,63 @@
+-import sqlite3
++from typing import Literal
+ 
+ from app.web import ApiError
+ 
++Region = Literal["west", "central", "east"]
+ 
+-def availability(db: sqlite3.Connection, product_id: int) -> int:
+-    stock = db.execute(
+-        "SELECT quantity FROM stock_levels WHERE product_id = ?",
+-        (product_id,),
+-    ).fetchone()
+-    return stock["quantity"] if stock is not None else 0
+-
+-
+-def reserve(db: sqlite3.Connection, product_id: int, quantity: int) -> None:
+-    """Take stock inside the caller's order transaction."""
+-    update = db.execute(
+-        """
+-        UPDATE stock_levels SET quantity = quantity - ?
+-        WHERE product_id = ? AND quantity >= ?
+-        """,
+-        (quantity, product_id, quantity),
+-    )
+-    if update.rowcount == 0:
+-        raise ApiError(409, "out_of_stock")
++
++def reserve(db, product_id, quantity, region):
++    allocated = []
++    warehouses = db.execute(
++        """SELECT warehouse_id, quantity FROM warehouse_stock JOIN warehouses ON warehouses.id = warehouse_id
++           WHERE product_id = ? AND quantity > 0 ORDER BY (region = ?) DESC, warehouse_id""",
++        (product_id, region),
++    ).fetchall()
++    for warehouse in warehouses:
++        taken = min(quantity, warehouse["quantity"])
++        identifier = warehouse["warehouse_id"]
++        db.execute(
++            "UPDATE warehouse_stock SET quantity = quantity - ? WHERE warehouse_id = ? AND product_id = ?",
++            (taken, identifier, product_id),
++        )
++        allocated.append((identifier, product_id, taken))
++        quantity -= taken
++        if not quantity:
++            return allocated
++    raise ApiError(409, "out_of_stock")
+ 
+ 
+-def return_stock(db, items):
++def save_allocations(db, order_id, allocations):
+     db.executemany(
+-        """INSERT INTO stock_levels VALUES (?, ?)
+-           ON CONFLICT(product_id) DO UPDATE SET quantity = quantity + excluded.quantity""",
+-        [(row["product_id"], row["quantity"]) for row in items],
++        """INSERT INTO allocations VALUES (?, ?, ?, ?)
++           ON CONFLICT(order_id, warehouse_id, product_id)
++           DO UPDATE SET quantity = quantity + excluded.quantity""",
++        [(order_id, *allocation) for allocation in allocations],
++    )
++
++
++def return_stock(db, order_id):
++    db.execute(
++        """INSERT INTO warehouse_stock (warehouse_id, product_id, quantity)
++           SELECT warehouse_id, product_id, quantity FROM allocations WHERE order_id = ?
++           ON CONFLICT(warehouse_id, product_id) DO UPDATE SET quantity = quantity + excluded.quantity""",
++        (order_id,),
+     )
++
++
++def set_quantity(db, product_id, warehouse_id, quantity):
++    if not db.execute("SELECT id FROM warehouses WHERE id = ?", (warehouse_id,)).fetchone():
++        raise ApiError(404, "warehouse_not_found")
++    db.execute(
++        """INSERT INTO warehouse_stock VALUES (?, ?, ?)
++           ON CONFLICT(warehouse_id, product_id) DO UPDATE SET quantity = excluded.quantity""",
++        (warehouse_id, product_id, quantity),
++    )
++
++
++def quantities(db, product_id):
++    rows = [dict(row) for row in db.execute(
++        "SELECT warehouse_id, quantity FROM warehouse_stock WHERE product_id = ? ORDER BY warehouse_id",
++        (product_id,),
++    )]
++    return {"product_id": product_id, "quantity": sum(row["quantity"] for row in rows),
++            "warehouses": rows}
+diff --git a/app/sklad/migrations/009_warehouses.sql b/app/sklad/migrations/009_warehouses.sql
+new file mode 100644
+index 0000000..4b7fd7f
+--- /dev/null
++++ b/app/sklad/migrations/009_warehouses.sql
+@@ -0,0 +1,20 @@
++CREATE TABLE warehouses (
++    id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL
++);
++INSERT INTO warehouses (name, region) VALUES ('Main', 'west');
++CREATE TABLE warehouse_stock (
++    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
++    product_id INTEGER NOT NULL REFERENCES products(id),
++    quantity INTEGER NOT NULL CHECK(quantity >= 0),
++    PRIMARY KEY (warehouse_id, product_id)
++);
++INSERT INTO warehouse_stock SELECT 1, product_id, quantity FROM stock_levels;
++DROP TABLE stock_levels;
++CREATE TABLE allocations (
++    order_id INTEGER NOT NULL REFERENCES orders(id), warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
++    product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL,
++    PRIMARY KEY (order_id, warehouse_id, product_id)
++);
++INSERT INTO allocations SELECT order_id, 1, product_id, sum(quantity)
++FROM order_items GROUP BY order_id, product_id;
++ALTER TABLE customers ADD COLUMN region TEXT NOT NULL DEFAULT 'west';
+diff --git a/app/sklad/routes.py b/app/sklad/routes.py
+index b7835ac..875e34e 100644
+--- a/app/sklad/routes.py
++++ b/app/sklad/routes.py
+@@ -1,21 +1,33 @@
+ from typing import Annotated
+ 
+-from pydantic import Field
+-
+ from fastapi import APIRouter
++from pydantic import Field
+ 
+ from app.db import connect
+ from app.katalog.api import get_product
+ from app.objednavky.api import expire_orders
+-from app.web import Body
++from app.web import Body, PositiveInt
+ 
+-from .api import availability
++from . import api
+ 
+ router = APIRouter()
+ 
+ 
+ class StockBody(Body):
+     quantity: Annotated[int, Field(ge=0, le=2**63 - 1)]
++    warehouse_id: PositiveInt = 1
++
++
++class WarehouseBody(Body):
++    name: str
++    region: api.Region
++
++
++@router.post("/warehouses", status_code=201)
++def create_warehouse(body: WarehouseBody):
++    with connect(write=True) as db:
++        return dict(db.execute("INSERT INTO warehouses (name, region) VALUES (?, ?) RETURNING *",
++                               (body.name, body.region)).fetchone())
+ 
+ 
+ @router.put("/stock/{product_id}")
+@@ -23,14 +35,8 @@ def set_stock(product_id: int, body: StockBody):
+     expire_orders()
+     with connect(write=True) as db:
+         get_product(db, product_id)
+-        db.execute(
+-            """
+-            INSERT INTO stock_levels (product_id, quantity) VALUES (?, ?)
+-            ON CONFLICT(product_id) DO UPDATE SET quantity = excluded.quantity
+-            """,
+-            (product_id, body.quantity),
+-        )
+-        return {"product_id": product_id, "quantity": body.quantity}
++        api.set_quantity(db, product_id, body.warehouse_id, body.quantity)
++        return api.quantities(db, product_id)
+ 
+ 
+ @router.get("/stock/{product_id}")
+@@ -38,4 +44,4 @@ def get_stock(product_id: int):
+     expire_orders()
+     with connect() as db:
+         get_product(db, product_id)
+-        return {"product_id": product_id, "quantity": availability(db, product_id)}
++        return api.quantities(db, product_id)
+diff --git a/scripts/seed.py b/scripts/seed.py
+index 4c098d4..1644aa1 100644
+--- a/scripts/seed.py
++++ b/scripts/seed.py
+@@ -17,7 +17,7 @@ def main():
+                 ("Demo notebook", 450, "EUR"),
+             ).lastrowid
+             db.execute(
+-                "INSERT INTO stock_levels (product_id, quantity) VALUES (?, ?)",
++                "INSERT INTO warehouse_stock (warehouse_id, product_id, quantity) VALUES (1, ?, ?)",
+                 (product_id, 25),
+             )
+         db.execute(

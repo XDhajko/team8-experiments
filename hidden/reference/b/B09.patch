@@ -1,0 +1,50 @@
+diff --git a/app/uctovnictvo/export.py b/app/uctovnictvo/export.py
+index 44ce500..14bec58 100644
+--- a/app/uctovnictvo/export.py
++++ b/app/uctovnictvo/export.py
+@@ -7,8 +7,14 @@ def export(formatter: EntryFormatter) -> str:
+     with connect() as db:
+         rows = db.execute(
+             """
+-            SELECT reference, amount_cents, currency, booked_at
+-            FROM accounting_entries ORDER BY booked_at, reference
++            SELECT a.reference,
++                   row_number() OVER (PARTITION BY a.id ORDER BY i.id) AS line,
++                   i.product_id, i.quantity,
++                   i.quantity * i.unit_price_cents * CASE WHEN a.amount_cents < 0 THEN -1 ELSE 1 END,
++                   a.currency, a.booked_at
++            FROM accounting_entries a JOIN orders o ON a.reference = printf('ORD-%06d', o.id)
++            JOIN order_items i ON i.order_id = o.id
++            ORDER BY a.booked_at, a.reference, line
+             """
+         )
+         return formatter.format_entries(tuple(row) for row in rows)
+diff --git a/app/uctovnictvo/formatters.py b/app/uctovnictvo/formatters.py
+index a61cac8..adee590 100644
+--- a/app/uctovnictvo/formatters.py
++++ b/app/uctovnictvo/formatters.py
+@@ -7,19 +7,20 @@ from typing import Protocol
+ class EntryFormatter(Protocol):
+     media_type: str
+ 
+-    def format_entries(self, rows: Iterable[tuple[str, int, str, str]]) -> str: ...
++    def format_entries(self, rows: Iterable[tuple[str, int, int, int, int, str, str]]) -> str: ...
+ 
+ 
+ class CsvFormatter:
+     media_type = "text/csv"
+ 
+-    def format_entries(self, rows: Iterable[tuple[str, int, str, str]]) -> str:
++    def format_entries(self, rows: Iterable[tuple[str, int, int, int, int, str, str]]) -> str:
+         output = io.StringIO(newline="")
+         writer = csv.writer(output)
+-        writer.writerow(("reference", "amount_cents", "currency", "booked_at",
++        writer.writerow(("reference", "line", "product_id", "quantity",
++                         "amount_cents", "currency", "booked_at",
+                          "net_cents", "vat_cents", "vat_rate"))
+         for row in rows:
+-            writer.writerow((*row, *vat(row[1])))
++            writer.writerow((*row, *vat(row[4])))
+         return output.getvalue()
+ 
+ 
