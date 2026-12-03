@@ -340,6 +340,18 @@ def test_agent_postgres_is_reachable_internal_and_cleaned_up(tmp_path):
     assert left.strip() == ""
 
 
+@pytest.mark.skipif(shutil.which("docker") is None or not _docker_ready(), reason="needs Docker and team8 images")
+def test_uv_lock_works_offline_after_a_dependency_change(tmp_path):
+    from harness.sandbox import Sandbox
+    sb = Sandbox.create("x", "b_cdebt", tmp_path / "ws")  # D-016: the image's uv cache, no network
+    try:
+        r = sb.exec("sed -i 's/paylib==1.0.0/paylib==2.0.0/; s/paylib-1.0.0-py3/paylib-2.0.0-py3/' pyproject.toml"
+                    " && uv lock && grep -A1 'name = \"paylib\"' uv.lock")
+        assert r.exit_code == 0 and 'version = "2.0.0"' in r.stdout, r
+    finally:
+        sb.destroy()
+
+
 def test_security_check_source_is_logged(tmp_path, monkeypatch):
     import harness.run as run_mod
     monkeypatch.setattr(run_mod.run_all, "b_block", lambda w: {"debt_status": dict.fromkeys(("D1", "D2", "D3"), "resolved")})
