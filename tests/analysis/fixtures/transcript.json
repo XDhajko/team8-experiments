@@ -1,0 +1,10 @@
+{
+  "messages": [
+    {"role": "assistant", "content": [{"type": "text", "text": "No refactoring needed because the implementation has no duplication."}]}
+  ],
+  "tool_events": [
+    {"index": 0, "tool": "write_file", "input": {}, "exit_code": null, "output": "", "files_changed": ["tests/test_order.py"]},
+    {"index": 1, "tool": "run_shell", "input": {"command": "uv run pytest tests/test_order.py"}, "exit_code": 1, "output": "1 failed", "files_changed": []},
+    {"index": 2, "tool": "write_file", "input": {}, "exit_code": null, "output": "", "files_changed": ["app/orders.py"]}
+  ]
+}
