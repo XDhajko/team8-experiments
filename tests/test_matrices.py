@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "matrices"))
 from harness.orchestrate import load_matrix  # noqa: E402
 from make_matrices import MATRICES  # noqa: E402
 
-SESSIONS = {"pilot.yaml": 122, "exp_a.yaml": 384, "exp_b.yaml": 408}  # protocol: pilot table, A 360+24, B 276+132
+SESSIONS = {"pilot.yaml": 122, "exp_a.yaml": 384, "exp_b.yaml": 408, "smoke.yaml": 2}  # protocol: pilot table, A 360+24, B 276+132
 
 
 def test_matrices_valid_reproducible_and_sized():

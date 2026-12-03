@@ -51,6 +51,8 @@ MATRICES = {
     "pilot.yaml": a_rows([1, 2], ["volatile"], "pilot-") + b_stage1([1], "pilot-") + b_validation([1], ["cdebt_p4"], "pilot-"),
     "exp_a.yaml": a_rows(range(1, 7), ["volatile", "stable"]),
     "exp_b.yaml": b_stage1(range(1, 7)) + b_validation(range(1, 7), ["cdebt_p0", "cdebt_p4"]),
+    # M2 smoke run: one real run of 2 CRs; rep 6 keeps its id apart from the pilot's r1/r2; pilot- keeps it out of analysis
+    "smoke.yaml": [row("pilot-", "A", "volatile", "agile", 6, "a_skeleton", ["A01", "A02"], condition="agile")],
 }
 
 if __name__ == "__main__":

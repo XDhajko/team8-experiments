@@ -1,0 +1,10 @@
+- run_id: pilot-A-volatile-agile-r6
+  experiment: A
+  group: agile
+  scenario: volatile
+  rep: 6
+  codebase: a_skeleton
+  condition: agile
+  phase0: null
+  steps: [A01, A02]
+  seed: 2970767197
