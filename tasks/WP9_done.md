@@ -1,0 +1,6 @@
+# WP9 complete
+
+- The analysis validates JSONL against the frozen schema, excludes pilot runs from the primary analysis, and reports whole-run measures, exact Mann–Whitney contrasts, Holm decisions, and 10,000-resample bootstrap intervals. It writes Figures A1, B1 and B2 and Tables A1, B1, B2 and B3.
+- `uv run pytest tests/analysis/test_analysis.py` passes. Synthetic runs recover the planted Lean and debt effects, the D3 null contrast, and the P4–P0 direction. Tests assert both exact p-value floors, the delivery rule, functional breakage, collapse, and the seven report outputs. The analysis also rendered reports from the actual WP10 writer using synthetic logs.
+- The power simulation uses log-scale SD 0.30, A total/late log-cost correlation 0.75, and equal delivery in the simulated groups. With 10,000 trials per effect and seed 902, joint H-A1 power is 32.8%, 71.7%, and 99.9% for d = 1.5, 2, and 3. Joint family B power is 18.6%, 62.7%, and 99.8%, respectively. The pilot projection uses logged spend and elapsed wall time and takes sustained HTTP 429 status from the pilot monitor.
+- Production reports await real logs, WP10 outputs, and WP8 ratings. The ratings JSON accepts run-level fidelity, consensus decision counts and decision κ when available.
