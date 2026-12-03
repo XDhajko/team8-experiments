@@ -324,7 +324,8 @@ class Run:
         self._write_line({
             "identity": self._identity(index, cr_id, kind, before, after),
             "request_settings": session.request_settings(),
-            "usage": session.ledger.as_log(session.tool_calls + sum(len(t["tool_events"]) for t in failed_transcripts)),
+            "usage": {**session.ledger.as_log(session.tool_calls + sum(len(t["tool_events"]) for t in failed_transcripts)),
+                      "clearings_count": session.clearings, "tokens_cleared": session.tokens_cleared},
             "outcome": outcome,
             "diff": diff_block(self.workdir, before, after, self.exp),
             "structure": run_all.structure(self.workdir, self.exp),

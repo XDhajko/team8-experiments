@@ -100,7 +100,7 @@ class Run:
             "usd": sum(s["usage"]["usd"] for s in self.sessions),
             "seconds": sum(s["timing"]["wall_seconds"] for s in self.sessions),
             **{field: sum(s["usage"][field] for s in self.sessions)
-               for field in (*TOKEN_FIELDS, "tool_calls")},
+               for field in (*TOKEN_FIELDS, "tool_calls", "clearings_count", "tokens_cleared")},  # D-017: descriptive
             **{field: sum(s["diff"][field] for s in self.sessions if s["diff"] is not None)
                for field in ("files_changed", "modules_changed", "lines_added", "lines_deleted",
                              "docs_lines_added", "docs_lines_deleted")},
@@ -435,6 +435,8 @@ def table_b1(boot, templates):
                 "touching_breaks": counts[group], "touching_c0_breaks": counts["c0"],
                 "touching_crs": totals[group], "touching_c0_crs": totals["c0"],
                 "breakage_stress_rate": min(1, 3 / totals[group]) if counts[group] == 0 else rate,
+                **{f"{field}_{arm}": median(boot.values(key, lambda run, f=field: features_matching(run, matching)[0]["usage"][f]))
+                   for field in ("clearings_count", "tokens_cleared") for arm, key in (("c0", "c0"), ("debt", group))},  # D-017
             }
             rows.append(row)
     return rows, excess_draws

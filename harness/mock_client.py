@@ -14,10 +14,13 @@ def tool_use(name: str, tool_input: dict, id: str | None = None) -> dict:
             "name": name, "input": tool_input}
 
 
-def turn(*blocks: dict, stop_reason: str | None = None, usage: dict | None = None) -> dict:
-    """One scripted assistant response. Plain text blocks: {"type": "text", "text": ...}."""
+def turn(*blocks: dict, stop_reason: str | None = None, usage: dict | None = None,
+         cleared: tuple[int, int] | None = None) -> dict:
+    """One scripted assistant response. Plain text blocks: {"type": "text", "text": ...}.
+    cleared: (tool uses, input tokens) the API's tool-result clearing reports for this request."""
     has_tool = any(b["type"] == "tool_use" for b in blocks)
     return {"content": list(blocks), "stop_reason": stop_reason or ("tool_use" if has_tool else "end_turn"),
+            "cleared": cleared,
             "usage": usage or {"input_tokens": 1_000, "cache_read_input_tokens": 4_000,
                                "cache_creation_input_tokens": 500, "output_tokens": 300}}
 
@@ -57,7 +60,10 @@ class _Messages:
         else:
             spec = self.o.script.pop(0)
         blocks = [NS(**b) for b in spec["content"]]
-        return _Stream(NS(content=blocks, stop_reason=spec["stop_reason"], usage=NS(**spec["usage"])))
+        edits = [] if not spec.get("cleared") else [NS(type="clear_tool_uses_20250919", cleared_tool_uses=spec["cleared"][0],
+                                                        cleared_input_tokens=spec["cleared"][1])]
+        return _Stream(NS(content=blocks, stop_reason=spec["stop_reason"], usage=NS(**spec["usage"]),
+                          context_management=NS(applied_edits=edits)))
 
 
 class MockClient:
@@ -70,6 +76,7 @@ class MockClient:
         self.requests: list[dict] = []
         self.count_calls: list[dict] = []
         self.messages = _Messages(self)
+        self.beta = NS(messages=self.messages)
 
 
 def reference_script(workdir: Path, patch: Path | None) -> list[dict]:

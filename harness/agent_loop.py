@@ -1,10 +1,15 @@
 """One agent session (WP1): prompts, tools, caps and the usage ledger.
 
-Caps (protocol "Per-CR loop", decision D-011): one ledger, the same as the primary outcome. Before every request
-the prompt is counted with the token-counting endpoint; a prompt over 95,000 tokens is not sent (context_cap), and
-max_tokens is set to the least of: what is left of the 30,000-token output cap (output_cap), of the 1,000,000-token
-total cap (token_cap), and of the session's dollar cap with the prompt priced at the highest input rate (cost_cap). So
-no request can cross any of them. At most 80 tool calls (tool_cap). A session that ends its turn without a tool
+Caps (protocol "Per-CR loop", decisions D-011, D-014): one ledger, the same as the primary outcome. Before every
+request the prompt is counted with the token-counting endpoint (after tool-result clearing); a prompt over 95,000
+tokens is not sent (context_cap), and max_tokens is set to the least of: what is left of the output cap (output_cap),
+of the total cap (token_cap), and of the session's dollar cap with the prompt priced at the highest input rate
+(cost_cap). So no request can cross any of them.
+
+Tool-result clearing (D-017) is the API's server-side context editing: once a prompt passes 60,000 tokens the API
+replaces the oldest tool results with a placeholder, at least 30,000 tokens in one batch, keeping the 6 most recent
+tool uses; the agent's own turns, the system prompt and every user message stay. The harness never edits messages
+already sent: on Haiku 5.5 that would invalidate the agent's earlier thinking (preserved thinking). At most 80 tool calls (tool_cap). A session that ends its turn without a tool
 call is done; run.py then evaluates and may continue the same session with feedback (same ledger, same caps).
 """
 from __future__ import annotations
@@ -22,6 +27,14 @@ MODEL = "claude-haiku-5-5"
 THINKING = {"type": "adaptive"}
 OUTPUT_CONFIG = {"effort": "medium"}
 CACHE_CONTROL = {"type": "ephemeral"}  # automatic caching of the last cacheable block
+CONTEXT_BETA = "context-management-2025-06-27"
+CLEAR_TOOL_USES = "clear_tool_uses_20250919"
+CONTEXT_MANAGEMENT = {"edits": [{  # D-017
+    "type": CLEAR_TOOL_USES,
+    "trigger": {"type": "input_tokens", "value": 60_000},
+    "clear_at_least": {"type": "input_tokens", "value": 30_000},
+    "keep": {"type": "tool_uses", "value": 6},
+}]}
 
 
 @dataclass(frozen=True)
@@ -69,6 +82,10 @@ def _jsonable(obj):
     return obj
 
 
+def _get(obj, key, default=None):
+    return obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default)
+
+
 def _sha(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -85,17 +102,40 @@ class Session:
     tool_events: list = field(default_factory=list)
     stop_reason: str | None = None
     refusal: bool = False
+    context_management: dict = field(default_factory=lambda: CONTEXT_MANAGEMENT)
+    clearings: int = 0  # batches of tool results the API cleared (each rewrites the cached prefix once)
+    tokens_cleared: int = 0
+    context_edits: list = field(default_factory=list)  # per request: prompt before and after clearing
+    _cleared: tuple = (0, 0)  # (tool uses, input tokens) cleared on the previous request
 
     def request_settings(self) -> dict:
+        e = self.context_management["edits"][0]
         return {"model": MODEL, "effort": OUTPUT_CONFIG["effort"], "thinking": THINKING["type"],
-                "prompt_hash": _sha(self.system), "tools_hash": _sha(TOOLS), "cache_control": CACHE_CONTROL["type"]}
+                "prompt_hash": _sha(self.system), "tools_hash": _sha(TOOLS), "cache_control": CACHE_CONTROL["type"],
+                "context_editing": f"{e['type']} trigger={e['trigger']['value']} "
+                                   f"clear_at_least={e['clear_at_least']['value']} keep={e['keep']['value']}"}
 
     def transcript(self) -> dict:
-        return {"messages": _jsonable(self.messages), "tool_events": self.tool_events}
+        return {"messages": _jsonable(self.messages), "tool_events": self.tool_events,
+                "context_edits": self.context_edits}
 
     def _params(self) -> dict:
         return {"model": MODEL, "system": self.system, "tools": TOOLS, "messages": self.messages,
-                "thinking": THINKING, "output_config": OUTPUT_CONFIG, "cache_control": CACHE_CONTROL}
+                "thinking": THINKING, "output_config": OUTPUT_CONFIG, "cache_control": CACHE_CONTROL,
+                "betas": [CONTEXT_BETA], "context_management": self.context_management}
+
+    def _record_clearing(self, counted, msg) -> None:
+        edits = _get(_get(msg, "context_management"), "applied_edits") or []
+        edit = next((e for e in edits if _get(e, "type") == CLEAR_TOOL_USES), None)
+        uses, cleared = (_get(edit, "cleared_tool_uses", 0), _get(edit, "cleared_input_tokens", 0)) if edit else (0, 0)
+        if uses and uses != self._cleared[0]:  # a new batch, not the same cleared set applied again
+            self.clearings += 1
+            self.tokens_cleared += max(cleared - self._cleared[1], 0)
+        self._cleared = (uses, cleared)
+        original = _get(_get(counted, "context_management"), "original_input_tokens")
+        self.context_edits.append({"request": self.ledger.requests, "prompt_tokens": counted.input_tokens,
+                                   "original_prompt_tokens": original, "cleared_tool_uses": uses,
+                                   "cleared_input_tokens": cleared})
 
     def _call(self, fn, **kw):
         try:
@@ -111,7 +151,7 @@ class Session:
 
     def _request(self, max_tokens: int):
         def stream(**kw):
-            with self.client.messages.stream(**kw) as s:
+            with self.client.beta.messages.stream(**kw) as s:
                 return s.get_final_message()
         return self._call(stream, max_tokens=max_tokens, **self._params())
 
@@ -120,7 +160,8 @@ class Session:
         self.messages.append({"role": "user", "content": user_text})
         self.stop_reason = None
         while self.stop_reason is None:
-            prompt = self._call(self.client.messages.count_tokens, **self._params()).input_tokens
+            counted = self._call(self.client.beta.messages.count_tokens, **self._params())
+            prompt = counted.input_tokens  # after the API's tool-result clearing: what the request will carry
             if prompt > self.caps.prompt_tokens:
                 self.stop_reason = "context_cap"
                 break
@@ -135,6 +176,7 @@ class Session:
                 break
             msg = self._request(left[binding])
             self.ledger.add(msg.usage)
+            self._record_clearing(counted, msg)
             self.messages.append({"role": "assistant", "content": msg.content})
 
             if msg.stop_reason == "refusal":

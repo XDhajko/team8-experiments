@@ -29,12 +29,12 @@ def run_rows(experiment, scenario, group, rep, schedule, *, pilot=False):
                              commit_after="fixture", harness_version="fixture"),
             "request_settings": None if baseline else dict(
                 model="claude-haiku-5-5", effort="medium", thinking="adaptive",
-                prompt_hash="fixture", tools_hash="fixture"),
+                prompt_hash="fixture", tools_hash="fixture", context_editing="fixture"),
             "usage": None if baseline else dict(
                 uncached_input=cost - 3 * (cost // 5), cache_read=cost // 5,
                 cache_write=cost // 5, output=cost // 5, total_tokens=cost,
                 requests=1, tool_calls=1, usd=cost / 1_000_000, per_request=[{}],
-                infra_attempt_tokens=0),
+                infra_attempt_tokens=0, clearings_count=0, tokens_cleared=0),
             "outcome": None if baseline else dict(
                 stop_reason="done" if passing is not False else "feedback_exhausted",
                 feedback_rounds=0 if passing is not False else 2, cr_passed=passing,

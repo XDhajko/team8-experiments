@@ -93,13 +93,14 @@
         "object",
         "null"
       ],
-      "description": "Exactly what was sent on every request of this step: model, thinking, effort, cache_control mode, tool definitions hash, system prompt hash.",
+      "description": "Exactly what was sent on every request of this step: model, thinking, effort, cache_control mode, tool definitions hash, system prompt hash, tool-result clearing settings.",
       "required": [
         "model",
         "effort",
         "thinking",
         "prompt_hash",
-        "tools_hash"
+        "tools_hash",
+        "context_editing"
       ],
       "properties": {
         "model": {
@@ -116,6 +117,10 @@
         },
         "tools_hash": {
           "type": "string"
+        },
+        "context_editing": {
+          "type": "string",
+          "description": "The tool-result clearing settings sent on every request (D-017)."
         }
       }
     },
@@ -135,7 +140,9 @@
         "tool_calls",
         "usd",
         "per_request",
-        "infra_attempt_tokens"
+        "infra_attempt_tokens",
+        "clearings_count",
+        "tokens_cleared"
       ],
       "properties": {
         "uncached_input": {
@@ -184,6 +191,16 @@
           "type": "integer",
           "minimum": 0,
           "description": "Part of total_tokens spent in attempts that ended in an infrastructure error (flag)."
+        },
+        "clearings_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Batches of old tool results the API's server-side clearing removed in this session (D-017); each rewrites the cached prompt once. Descriptive only."
+        },
+        "tokens_cleared": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Input tokens those batches removed from the prompt (D-017). Descriptive only; total_tokens counts what was actually sent."
         }
       }
     },
