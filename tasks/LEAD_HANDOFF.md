@@ -8,6 +8,13 @@ You are the lead from BUILD_PLAN 7.1. Read `docs/PROTOCOL.md`, `docs/BUILD_PLAN.
 - **Decided**: Experiment A skeleton is one flat package (D-001); the cross-domain function share replaces the boundary-violation rate in A and is logged with `sql_function_count`, with a baseline line at step 0 (D-002). Protocol doc updated to match (RQ-A3, structural indicators, Table A1, debt-status rules, Ford et al., threats table) and re-exported to `docs/PROTOCOL.md`.
 - **Task files** for WP2, WP3, WP4, WP5, WP7, WP8, WP9, WP10 in `tasks/`, plus `tasks/_common.md` and `tasks/launch.sh`. Workers not started yet.
 
+## Server
+
+- VM `team8-exp` (VMID 130 on the Proxmox/Ludus host hv1), Debian 13, x86_64, 16 vCPU, 32 GB RAM, 148 GB disk, LAN address 192.168.1.214 (DHCP). User `debian`, SSH key login only, passwordless sudo, member of `docker`.
+- Installed: git, rsync, Docker (docker.io + docker-cli + buildx), uv (`~/.local/bin`). Claude Code and Codex: installed by the owner.
+- `ANTHROPIC_API_KEY` lives in `~/.config/team8/anthropic.env` (mode 600), loaded by `~/.bashrc`. Pilot and test budget: $20 on the key. Use `--mock` until M2.
+- Do not change anything on hv1 itself; it also runs other VMs and Ludus ranges.
+
 ## Next, in order
 
 1. On the server: `uv sync`, `uv run pytest tests` (7 pass), check Docker, `codex --version`.
