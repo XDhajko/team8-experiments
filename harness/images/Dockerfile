@@ -23,7 +23,13 @@ RUN env -u UV_OFFLINE uv pip install pypdf==6.4.0 \
 FROM base AS variant
 ARG CODEBASE
 COPY variants/${CODEBASE}/paylib.txt /tmp/paylib.txt
+COPY variants/${CODEBASE}/project/ /tmp/project/
+# D-016: the index metadata of the locked packages goes into the uv cache, so `uv lock` resolves offline
+# (UV_OFFLINE, UV_FIND_LINKS) after a dependency change; the same for every codebase and group
+ENV UV_CACHE_DIR=/opt/uv-cache
 RUN if [ -s /tmp/paylib.txt ]; then \
         uv pip install --no-index --no-deps -r /tmp/paylib.txt; \
     fi \
-    && chmod -R a+rwX /opt/team8
+    && cd /tmp/project && env -u UV_OFFLINE uv lock --upgrade-package paylib \
+    && cd / && rm -rf /tmp/project \
+    && chmod -R a+rwX /opt/team8 /opt/uv-cache
