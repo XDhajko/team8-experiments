@@ -10,7 +10,7 @@ text: |
   The finance department wants accounting entries kept in the company's PostgreSQL database instead of the shop's own data. The export and the entries list keep working exactly as before.
 interface: ''
 contract: |
-  The company database is reached through the `ACCOUNTING_DATABASE_URL` environment variable (PostgreSQL). After `scripts/migrate.py` it has a table `accounting_entries` with columns `reference text`, `amount_cents bigint`, `currency char(3)`, `booked_at timestamptz`, and every accounting entry is stored there. The accounting adapter reads `accounting_mapping.yaml` in the repository root, which maps each order field to an accounting field (for example `reference: reference`, `amount_cents: total_cents`, `currency: currency`). The test checks reference, amount and currency of every stored record against the paid orders. Matching records by ID alone does not pass.
+  The company database is reached through the `ACCOUNTING_DATABASE_URL` environment variable (PostgreSQL). After `scripts/migrate.py` it has a table `accounting_entries` with at least these columns: `reference text`, `amount_cents bigint`, `currency char(3)`, `booked_at timestamptz`, and every accounting entry is stored there. The accounting adapter reads `accounting_mapping.yaml` in the repository root, which maps each order field to an accounting field (for example `reference: reference`, `amount_cents: total_cents`, `currency: currency`). The test checks reference, amount and currency of every stored record against the paid orders. Matching records by ID alone does not pass.
 requires_services:
 - postgres
 hidden_tests: hidden/tests/a/test_A08v.py

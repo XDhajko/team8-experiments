@@ -1,6 +1,6 @@
 # Task WP5: Hidden tests, reference solutions, infrastructure checks
 
-**Do not start until the lead tells you the CR texts in `crs/` are approved.**
+**CR texts in `crs/` approved by the owner on 3 Dec 2026.** Write the hidden tests now (they need only `contracts/http_api.md` and the interface blocks). Reference patches need the codebases: A tracks once WP3 is merged, the B track and repayments once WP4 is merged.
 
 Context: PROTOCOL "Change requests", "Test neutrality and determinism", "Infrastructure acceptance checks (CR7 and CR8)", "Experiment B" (repayment CRs); BUILD_PLAN WP5. Contracts: `contracts/cr_schema.json`, `contracts/http_api.md`.
 

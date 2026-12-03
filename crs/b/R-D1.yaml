@@ -9,7 +9,7 @@ touches:
 debt_items:
 - D1
 text: |
-  Technical clean-up, no change in behaviour: the order handling reads and changes stock data directly in the stock tables. Give the stock area its own interface for availability and reservation, and make the order handling use only that interface.
+  Technical clean-up, no change in behaviour: the order handling reads and changes stock data directly in the stock tables. Give the stock area its own interface for availability and taking stock for an order, and make the order handling use only that interface.
 interface: ''
 contract: null
 requires_services: []

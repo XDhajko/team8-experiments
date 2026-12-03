@@ -2,19 +2,17 @@ id: B06
 experiment: B
 scenario: calibration
 type: extend
-title: Refunds for cancelled orders
+title: Refunds for paid orders
 touches:
 - platby
 - objednavky
-- sklad
 - uctovnictvo
 debt_items:
 - D2
 text: |
-  Customers can cancel an order. A paid order is refunded in full, its products go back into stock, and the accountant sees the refund as a negative entry.
+  Customers can ask for a refund of a paid order. The goods have already shipped, so nothing returns to stock. The payment is refunded in full, and the accountant sees the refund as a negative entry.
 interface: |
-  POST /orders/{id}/cancel -> 200 order with "status": "cancelled"; 409 already_cancelled; 404 order_not_found.
-  For a paid order, the response also has "refund": {"amount_cents": int, "status": "succeeded"}, its payment gets "status": "refunded", and an accounting entry with the order reference and a negative amount is recorded. An unpaid order is cancelled without a refund ("refund": null). In both cases the stock is returned.
+  POST /orders/{id}/refund -> 200 order with "status": "refunded" and "refund": {"amount_cents": int, "status": "succeeded"}; its payment gets "status": "refunded", and an accounting entry with the order reference and the negative amount is recorded. Order not paid -> 409 order_not_paid; already refunded -> 409 already_refunded; 404 order_not_found. Stock is unchanged.
 contract: null
 requires_services: []
 hidden_tests: hidden/tests/b/test_B06.py
