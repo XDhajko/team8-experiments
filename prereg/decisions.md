@@ -26,7 +26,7 @@ In Experiment B the codebases keep their five domain packages, because D1 is def
 - Essay 1's link to Ford, Parsons & Kua (2017): the cross-domain function share is the fitness function.
 - Threats table: new row stating that the starting code is unstructured by design.
 
-**Limitation (for the essay).** The indicator sees only SQL written directly in a function. Data access hidden behind a generic helper (for example `query(table_name)`) or an ORM is invisible to it, and such runs report a higher unparsed count.
+**Limitation (for the essay).** The indicator sees only SQL written directly in a function. Data access hidden behind a generic helper (for example `query(table_name)`) or an ORM is invisible to it. Dynamically built SQL strings that do not parse are counted in `unparsed_sql`; ORM calls are not counted at all (corrected in D-006).
 
 ## D-002 · 3 Dec 2026 · Contract review: baseline, denominator logged, D3 signature, brief
 
@@ -58,3 +58,8 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 - **Horizon: 5 releases everywhere.** Stage 1 and validation measure 10 CRs = 5 releases of 2, so the simulation horizon, H-B2 and Table B2 use release 5 (was 6). Everything stays inside the measured range, as the protocol promised.
 - **Repaid state.** Zero excess after a successful repayment is checked only in aggregate, by the C-debt × P4 validation runs (the CRs after R-D1 and R-D2); otherwise it is assumed. No new sessions.
 - **CR 8 check.** The protocol follows the approved CR A08v: the infrastructure check inspects the records stored in the company PostgreSQL table against the paid orders; the export stays covered by the HTTP tests. The CR schema's `contract` description now says the CR makes the protocol's contract precise (description text only; owner-approved).
+
+## D-006 · 3 Dec 2026 · Cumulative tests across changing interfaces; unparsed SQL
+
+- **Earlier tests survive later CRs.** Every evaluation reruns all earlier CRs' tests, and a failing earlier test counts as a regression. Some later CRs legitimately change an earlier output: A08s adds shipping to the total A01 defined, and B09 replaces the export format B04 defined. An earlier CR's tests therefore check its behaviour in the form that survives every later CR of the same sequence. Where a later CR changes an output, the earlier test accepts the later shape (for example, A01 checks total = subtotal − discount + shipping, with shipping 0 when the order has no `shipping_cents`; B04 checks the VAT rule per row whether rows are per order or per item). The later CR's own tests enforce the new shape. The reference-track validation enforces this: every earlier test must pass at every later reference state. Without it, a correct implementation of a later CR would be counted as a regression.
+- **unparsed_sql** counts only SQL-like string literals that sqlglot cannot parse, as `log_schema.json` defines it. ORM queries are not detected and are invisible to the indicators; the manifest's wording that ORM queries are "reported through unparsed_sql" was wrong and is corrected (owner-visible contract text fix, no change to any field).

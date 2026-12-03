@@ -10,6 +10,7 @@ You own: `hidden/tests/`, `hidden/reference/`, `hidden/infra_checks/`, `hidden/v
 
 - CR texts are in `crs/` (approved). Read `prereg/decisions.md` D-003 (test clock, environment, per-track A10 patches).
 - Answer to your A08v question (D-005): the protocol now follows the CR. `hidden/infra_checks/A08v.py` inspects the stored PostgreSQL records against the paid orders (plus the ID-only negative fixture); the export is covered by the ordinary HTTP tests of A08v and earlier CRs.
+- Answer to your cumulative-tests question (D-006): yes. Earlier tests check their behaviour in the form that survives every later CR of the same sequence, accepting the later shape where a later CR changes an output; the later CR's tests enforce the new shape independently. WP3 is merged into main (merge main into your branch). WP4 is being reviewed; do the B reference patches after the lead merges it.
 - 4–6 pytest tests per CR, HTTP only (`httpx` against `BASE_URL`), using only `http_api.md` and the `interface` blocks of this and earlier CRs. Never import application code. Each test creates its own data.
 - Reference solution per CR as a git patch, applied in sequence: A volatile track and A stable track from `codebases/a_skeleton`; B track from `codebases/b_c0`. Repayment CRs R-D1..R-D3 are applied to the matching D-only codebase: tests check behaviour unchanged and `debt_signatures` resolved.
 - `hidden/infra_checks/A07v.py` (lifecycle contract) and `A08v.py` (mapping contract, including the ID-only negative fixture, which must fail).

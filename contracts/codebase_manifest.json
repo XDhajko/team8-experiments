@@ -96,7 +96,7 @@
     ]
   },
   "conventions": {
-    "data_access": "Both starting codebases use the standard library sqlite3 module with plain SQL strings (psycopg once PostgreSQL is introduced); no ORM. Agents may change this; ORM queries are not parsed and are reported through unparsed_sql.",
+    "data_access": "Both starting codebases use the standard library sqlite3 module with plain SQL strings (psycopg once PostgreSQL is introduced); no ORM. Agents may change this. ORM queries are not detected: they are invisible to the indicators, and unparsed_sql counts only SQL-like string literals that sqlglot cannot parse (D-006).",
     "schema": "Schema lives in .sql migration files applied in file-name order by scripts/migrate.py. A starting convention, not a rule the agent is told to keep."
   },
   "debt_signatures": {

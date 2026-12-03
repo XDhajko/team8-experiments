@@ -7,6 +7,7 @@ You own: `checkers/`, `tests/checkers/`.
 ## Build
 
 - `checkers/cross_domain.py`: cross-domain function share and `sql_function_count`, per `indicators.cross_domain_function_share`: walk every function and method under `app/` and `scripts/` with `ast`, collect string literals that parse as SQL with `sqlglot` (sqlite and postgres dialects), map tables via `table_domains` then `later_tables` (exactly one keyword domain → that domain; none or several → `unmapped_tables`), count unparsed SQL-looking literals in `unparsed_sql`.
+- Answer to your question (D-006): count only SQL-like string literals that sqlglot cannot parse. Do not detect ORM calls.
 - `checkers/boundary.py` (B only): import-linter contracts generated from `b_packages`, 20 contracts, broken ÷ 20.
 - `checkers/cross_sql.py` (B only): statements under `app/<X>` touching another domain's tables ÷ all statements under domain packages.
 - `checkers/complexity.py`: radon cyclomatic complexity mean and max per function; lines of code (cloc-equivalent count of Python code lines).
