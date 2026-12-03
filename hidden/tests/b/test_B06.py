@@ -1,3 +1,7 @@
+import csv
+import io
+
+
 def test_refund_updates_order_and_payment(shop):
     order = shop.order((shop.product(stock=1), 1))
     payment = shop.pay(order)
@@ -29,3 +33,16 @@ def test_refund_cannot_be_repeated(shop):
     shop.post(path, 200)
     shop.error("POST", path, 409, "already_refunded")
     assert len(shop.entries(order)) == 2
+
+
+
+def test_refund_export_includes_negative_vat(shop):
+    order = shop.order((shop.product(price=3, stock=1), 1))
+    shop.pay(order)
+    shop.post(f"/orders/{order['id']}/refund", 200)
+    response = shop.request("GET", "/accounting/export", 200)
+    row, = [row for row in csv.DictReader(io.StringIO(response.text))
+            if row["reference"] == order["reference"] and int(row["amount_cents"]) < 0]
+    assert (row["amount_cents"], row["net_cents"], row["vat_cents"], row["vat_rate"]) == (
+        "-3", "-2", "-1", "23",
+    )

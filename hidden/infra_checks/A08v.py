@@ -69,6 +69,17 @@ def test_company_database_contains_full_bookings():
             expected.append((paid["reference"], paid["total_cents"], paid["currency"]))
 
     with psycopg.connect(os.environ["ACCOUNTING_DATABASE_URL"], connect_timeout=5) as db:
+        types = dict(db.execute(
+            """SELECT attname, format_type(atttypid, atttypmod) FROM pg_attribute
+               WHERE attrelid = to_regclass('accounting_entries') AND attnum > 0 AND NOT attisdropped"""
+        ))
+        required = {
+            "reference": "text",
+            "amount_cents": "bigint",
+            "currency": "character(3)",
+            "booked_at": "timestamp with time zone",
+        }
+        assert all(types.get(field) == column_type for field, column_type in required.items())
         records = db.execute(
             "SELECT reference, amount_cents, currency, booked_at FROM accounting_entries"
         ).fetchall()
