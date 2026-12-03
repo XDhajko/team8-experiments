@@ -13,6 +13,7 @@ text: |
 interface: |
   POST /orders accepts optional "allow_backorder": bool (default false). With it, a short item is accepted: the order gets "status": "backordered" and each item gains "backordered_quantity" (0 if fully in stock). Without it, 409 out_of_stock as before.
   When stock is added (PUT /stock), back-ordered quantities are filled oldest order first; an order with nothing left back-ordered moves to "pending_payment". A backordered order cannot be paid (409 order_backordered).
+  A backordered order does not expire; its 15 minutes start when it moves to pending_payment.
 contract: null
 requires_services: []
 hidden_tests: hidden/tests/b/test_B08.py

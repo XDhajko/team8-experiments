@@ -11,7 +11,7 @@ You own: `codebases/a_skeleton/` only.
 - `scripts/start.sh`, `scripts/stop.sh`, `scripts/migrate.py`, `scripts/seed.py` per the runtime conventions in `http_api.md`.
 - Visible tests in `tests/` (the agent sees these): one happy-path test per endpoint, through HTTP against the running app.
 - `docs/brief.md` and `docs/http_api.md`: copies of `docs/brief.md` and `contracts/http_api.md`. `README.md`: how to run and test, nothing about architecture.
-- Pinned dependencies in `codebases/a_skeleton/pyproject.toml` + `uv.lock`, including the preinstalled libraries of D-003 (`psycopg[binary]`, `PyYAML`, `fpdf2`) even though the skeleton does not import them. The README lists them as available, without saying what for.
+- Pinned dependencies in `codebases/a_skeleton/pyproject.toml` + `uv.lock`, including every preinstalled package of D-003 (SQLAlchemy, psycopg[binary], PyMySQL, redis, PyYAML, fpdf2, reportlab, requests, Jinja2) even though the skeleton imports none of them. The README calls them only "packages installed in this environment" and never says what any is for.
 - Size: aim for 400–700 lines of Python.
 
 ## Done when

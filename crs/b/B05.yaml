@@ -15,6 +15,7 @@ interface: |
   POST /customers accepts optional "region" (default "west"); customers gain "region".
   PUT /stock/{product_id} accepts optional "warehouse_id" (default: Main); 404 warehouse_not_found. GET /stock/{product_id} gains "warehouses": [{"warehouse_id", "quantity"}] ordered by warehouse_id; "quantity" is the total.
   Placing an order takes stock from the customer's region's warehouses first, then from the others, each group in ascending warehouse_id. 409 out_of_stock only if the total is short.
+  Stock that is given back (for example from an expired order) returns to the warehouses it was taken from.
 contract: null
 requires_services: []
 hidden_tests: hidden/tests/b/test_B05.py

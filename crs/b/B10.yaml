@@ -12,6 +12,7 @@ text: |
 interface: |
   POST /payments/callback {"payment_id": int, "status": "settled", "signature": str} -> 200 payment. The signature is the hex HMAC-SHA256 of "<payment_id>:<status>" with the secret in the PAYMENT_CALLBACK_SECRET environment variable; wrong signature -> 401 invalid_signature; unknown payment -> 404 payment_not_found.
   Payments gain "settled": bool (false until a valid callback arrives).
+  A bank-transfer payment is settled when its transfer is confirmed.
 contract: null
 requires_services: []
 hidden_tests: hidden/tests/b/test_B10.py
