@@ -20,6 +20,8 @@ from harness.mock_client import MockClient, tool_use, turn
 from harness.run import Run, RunBlocked, RunConfig, cr_message, feedback_message, load_cr
 from harness.sandbox import ExecResult
 
+ROOT_CRS = Path(__file__).resolve().parents[2] / "crs"
+
 APP = '''def get_order(db, i):
     return db.execute("SELECT * FROM orders JOIN products ON 1=1 WHERE id = ?", (i,))
 '''
@@ -111,7 +113,8 @@ def test_full_run_logs_baseline_phase0_and_steps(tmp_path):
     assert c.evaluate.calls == [["A01"], ["A02", "A01"]]  # current CR first, then earlier ones
     assert abs(spend_total(c.spend_file) - sum(l["usage"]["usd"] for l in ls[1:])) < 1e-5  # log rounds to 6 decimals
     t = json.loads((c.root / ls[2]["transcript_path"]).read_text())
-    assert t["passed_crs"] == ["A01"] and t["user"].startswith("# Change request: ")
+    assert t["passed_crs"] == ["A01"] and t["user"].startswith(load_cr("A01")["text"].strip()[:40])
+    assert ls[1]["outcome"]["phase0_code_change"] is False and ls[2]["outcome"]["phase0_code_change"] is None
     assert (c.root / "results/state" / r["run_id"] / "COMPLETE").exists()
 
 
@@ -206,8 +209,9 @@ def test_spend_guard_pauses_before_next_step_and_resume_continues(tmp_path):
 
 def test_cr_message_hides_id_and_feedback_variants():
     assert load_cr("R-D1")["id"] == "R-D1"
-    msg = cr_message(load_cr("A05v"))
-    assert "A05v" not in msg and msg.startswith("# Change request: ") and "## Interface" in msg
+    cr = load_cr("A05v")
+    msg = cr_message(cr)
+    assert "A05v" not in msg and cr["title"] not in msg and msg.startswith(cr["text"].strip()) and "## Interface" in msg
     assert "10 minutes" in feedback_message([], True) and "/health" in feedback_message([], False)
 
 
@@ -323,3 +327,25 @@ def test_api_key_parsing_never_touches_environment(tmp_path, monkeypatch):
     f = tmp_path / ".env"
     f.write_text("# key\nexport ANTHROPIC_API_KEY='sk-ant-test'\n")
     assert api_key(f) == "sk-ant-test" and "ANTHROPIC_API_KEY" not in os.environ
+
+
+def test_phase0_code_change_is_flagged(tmp_path):
+    client = MockClient([turn(tool_use("write_file", {"path": "app/x.py", "content": "X = 1\n"})), done(), done()])
+    r = row(steps=["A01"], phase0="phase0_lean", condition="lean")
+    c = cfg(tmp_path, client)
+    Run(r, c).execute()
+    assert lines(c, r)[1]["outcome"]["phase0_code_change"] is True
+
+
+def test_no_cr_message_identifies_its_cr():
+    import re
+    paths = sorted((ROOT_CRS).glob("*/*.yaml"))
+    ids = [p.stem for p in paths]
+    words = ["bduf", "agile", "lean", "c0", "d1only", "d2only", "d3only", "cdebt", "volatile", "stable",
+             "calibration", "initial_principal", "validation", "pilot", "D1", "D2", "D3", "debt", "repay", "repayment"]
+    for p in paths:
+        cr = load_cr(p.stem)
+        msg = cr_message(cr)
+        assert cr["title"] not in msg, p.stem
+        hits = [t for t in ids + words if re.search(rf"(?<![A-Za-z0-9]){re.escape(t)}(?![A-Za-z0-9])", msg, re.I)]
+        assert hits == [], (p.stem, hits)

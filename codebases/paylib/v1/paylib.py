@@ -1,4 +1,4 @@
-"""Offline payment simulator, legacy positional API."""
+"""Offline payment simulator with decimal-string amounts and result codes."""
 
 import re
 from datetime import date

@@ -13,7 +13,7 @@ scripts/stop.sh
 
 Set `PORT` to change the listening port. Logs are written to `run/shop.log`.
 
-Run `uv run pytest` to start a temporary shop and test it over HTTP. Set
+Run `uv run pytest` to start a fresh shop and test it over HTTP. Set
 `BASE_URL` to test against a freshly migrated running shop instead. The tests create
 shop records.
 

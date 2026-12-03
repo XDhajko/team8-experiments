@@ -41,7 +41,8 @@ def run_rows(experiment, scenario, group, rep, schedule, *, pilot=False):
                 failing_tests=[] if passing is not False else ["acceptance.py::test_fixture"],
                 earlier_passing=earlier_passing, earlier_total=prior,
                 delivered_so_far=snapshot_delivery, regressions=regressions,
-                infra_restarts=0, eval_seconds=1, eval_timed_out=False),
+                infra_restarts=0, eval_seconds=1, eval_timed_out=False,
+                phase0_code_change=False if passing is None else None),
             "diff": None if baseline else dict(
                 files_changed=1, modules_changed=1, module_count=5, lines_added=6,
                 lines_deleted=3, docs_lines_added=2, docs_lines_deleted=1),
