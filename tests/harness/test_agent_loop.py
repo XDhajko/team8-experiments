@@ -140,18 +140,18 @@ def test_tool_cap_after_80_calls(tmp_path):
     assert s.tool_calls == 80
 
 
-def test_caps_are_d014():
-    assert Caps() == Caps(total_tokens=2_000_000, output_tokens=60_000, tool_calls=80, prompt_tokens=95_000, usd=0.06)
+def test_caps_are_d018():
+    assert Caps() == Caps(total_tokens=2_000_000, output_tokens=60_000, tool_calls=80, prompt_tokens=95_000, usd=0.08)
 
 
-def test_cost_cap_no_request_can_cross_six_cents(tmp_path):
+def test_cost_cap_no_request_can_cross_eight_cents(tmp_path):
     u = {"input_tokens": 90_000, "output_tokens": 1_000}  # $0.0095 a request
     client = MockClient([turn(tool_use("list_dir", {}, id=f"t{i}"), usage=u) for i in range(20)], prompt_tokens=90_000)
     s = session(tmp_path, client)
     assert s.run("CR") == "cost_cap"
-    assert len(client.requests) == 6 and s.ledger.usd <= 0.06
-    # the 6th request may only produce what the remaining dollars buy, with its prompt priced as a cache write
-    assert 2_499 <= client.requests[5]["max_tokens"] <= 2_500
+    assert len(client.requests) == 8 and s.ledger.usd <= 0.08
+    # the 8th request may only produce what the remaining dollars buy, with its prompt priced as a cache write
+    assert 4_499 <= client.requests[7]["max_tokens"] <= 4_500
 
 
 def test_cost_cap_uses_actual_spend_so_cached_900k_session_runs(tmp_path):

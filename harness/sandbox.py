@@ -22,6 +22,11 @@ import signal
 import subprocess
 import sys
 
+# D-019: the agent's own command cannot stop its supervisor with a catchable signal. A handler, unlike SIG_IGN,
+# reverts to the default in the child at exec, so the agent's processes keep normal signal behaviour.
+for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
+    signal.signal(number, lambda *_: None)
+
 with subprocess.Popen(
     ["bash", "-lc", sys.argv[2]], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     start_new_session=True, encoding="utf-8", errors="replace",
@@ -178,11 +183,26 @@ class Sandbox:
         try:
             result = _docker(
                 "exec", self._name, "/usr/local/bin/python", "-c", RUN_COMMAND,
-                str(timeout_s), cmd, check=True, timeout=max(0, timeout_s) + 10,
+                str(timeout_s), cmd, timeout=max(0, timeout_s) + 10,
             )
         except subprocess.TimeoutExpired as error:
             raise RuntimeError(f"Agent command supervisor stopped responding: {self._name}") from error
-        return ExecResult(*json.loads(result.stdout))
+        if result.returncode == 0:
+            return ExecResult(*json.loads(result.stdout))
+        if result.returncode < 128:  # Docker itself failed (1, 125-127), not a signal: infrastructure
+            result.check_returncode()
+        # D-019: no report from the supervisor. If the container still runs, the agent's command killed the
+        # supervisor (SIGKILL); if it stopped, the command killed the container's init. Either way the agent gets
+        # a failed command, in the same session. Only Docker itself failing (inspect or restart) is infrastructure.
+        if self._state() != "true":
+            _remove_container(self._name)
+            self._start()  # same workspace (bind mount); only processes are lost
+        return ExecResult(result.returncode, "", f"The command was stopped together with the shell that ran it "
+                          f"(exit code {result.returncode}); processes it started are no longer running.", False)
+
+    def _state(self) -> str:
+        return _docker("inspect", "--format", "{{.State.Running}}", self._name,
+                       check=True, timeout=30).stdout.strip()
 
     def commit(self, message: str) -> str:
         _git(self.workdir, "add", "--all")

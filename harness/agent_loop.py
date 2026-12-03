@@ -43,7 +43,7 @@ class Caps:
     output_tokens: int = 60_000
     tool_calls: int = 80
     prompt_tokens: int = 95_000
-    usd: float = 0.06  # D-014
+    usd: float = 0.08  # D-018
 
 
 # worst case for a prompt's price: every token at the highest input rate (a cache write)
