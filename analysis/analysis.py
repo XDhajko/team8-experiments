@@ -150,7 +150,8 @@ def read_run(path):
 
 def load_runs(directory, *, pilot=False):
     runs = [read_run(path) for path in sorted(Path(directory).glob("*.jsonl"))]
-    selected = [run for run in runs if run.identity["run_id"].startswith("pilot-") == pilot]
+    selected = [run for run in runs if run.identity["run_id"].startswith("pilot-") == pilot
+                and not run.identity["run_id"].startswith("dev-")]  # D-013: development runs never analysed
     if len({run.identity["run_id"] for run in selected}) != len(selected):
         raise ValueError("Duplicate run ID")
     return selected
