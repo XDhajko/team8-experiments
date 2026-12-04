@@ -20,7 +20,7 @@ def test_availability_sums_warehouses(shop):
 
 
 def test_older_warehouse_is_used_first(shop):
-    first, second = [shop.post("/warehouses", name=shop.name())["id"] for _ in range(2)]
+    first, second = sorted(shop.post("/warehouses", name=shop.name())["id"] for _ in range(2))
     product = shop.product()
     for warehouse in (second, first):
         shop.put(f"/stock/{product}", quantity=3, warehouse_id=warehouse)

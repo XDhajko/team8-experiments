@@ -24,4 +24,4 @@ def test_subscribers_are_ordered_by_customer(shop):
     for customer in reversed(ids):
         assert shop.put(f"/customers/{customer}/newsletter", subscribed=True)["newsletter"] is True
     assert [row["customer_id"] for row in shop.get("/newsletter/subscribers")
-            if row["customer_id"] in ids] == ids
+            if row["customer_id"] in ids] == sorted(ids)

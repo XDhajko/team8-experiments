@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime
 import io
 
 
@@ -49,7 +50,7 @@ def test_export_rows_are_sorted(shop):
     for order in reversed(orders):
         shop.pay(order)
     response = shop.request("GET", "/accounting/export", 200)
-    keys = [(row["booked_at"], row["reference"], int(row["line"]))
+    keys = [(datetime.fromisoformat(row["booked_at"]), row["reference"], int(row["line"]))
             for row in csv.DictReader(io.StringIO(response.text))
             if row["reference"] in {order["reference"] for order in orders}]
     assert len(keys) == 2
