@@ -44,6 +44,6 @@ def test_invoice_text_identifies_the_order_and_items(shop):
     invoice = " ".join(" ".join(page.extract_text().split()) for page in pages)
     assert order["reference"] in invoice
     assert "Steel travel mug" in invoice and "Linen towel" in invoice
-    assert re.search(r"\b7\b", invoice) and re.search(r"\b13\b", invoice)
+    assert re.search(r"(?<!\d)7(?!\d)", invoice) and re.search(r"(?<!\d)13(?!\d)", invoice)
     euros, cents = divmod(order["total_cents"], 100)
     assert f"{euros}.{cents:02d} EUR" in invoice

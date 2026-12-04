@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime
 import io
 
 
@@ -34,6 +35,6 @@ def test_export_orders_bookings_by_time_and_reference(shop):
     for order in reversed(orders):
         shop.pay(order)
     refs = {order["reference"] for order in orders}
-    keys = [(row["booked_at"], row["reference"]) for row in export(shop) if row["reference"] in refs]
+    keys = [(datetime.fromisoformat(row["booked_at"]), row["reference"]) for row in export(shop) if row["reference"] in refs]
     assert len(keys) == 2
     assert keys == sorted(keys)

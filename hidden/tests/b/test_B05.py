@@ -33,7 +33,8 @@ def test_falls_back_to_other_regions_in_id_order(shop):
         shop.put(f"/stock/{product}", quantity=4, warehouse_id=identifier)
     shop.order((product, 6), customer=shop.customer(region="east")["id"])
     stock = quantities(shop, product)
-    assert (stock[west], stock.get(east, 0), stock[central]) == (2, 0, 4)
+    first, second = sorted((west, central))  # other regions are used in ascending warehouse_id
+    assert (stock[first], stock.get(east, 0), stock[second]) == (2, 0, 4)
 
 
 def test_expired_stock_returns_to_original_warehouses(shop):

@@ -1,3 +1,6 @@
+from datetime import datetime
+
+
 def test_empty_history(shop):
     customer = shop.customer()["id"]
     assert shop.get(f"/customers/{customer}/orders") == []
@@ -15,7 +18,7 @@ def test_history_newest_first(shop):
     customer = shop.customer()["id"]
     product = shop.product(stock=3)
     orders = [shop.order((product, 1), customer=customer) for _ in range(3)]
-    expected = sorted(orders, key=lambda row: (row["created_at"], row["id"]), reverse=True)
+    expected = sorted(orders, key=lambda row: (datetime.fromisoformat(row["created_at"]), row["id"]), reverse=True)
     assert shop.get(f"/customers/{customer}/orders") == expected
 
 
