@@ -1,16 +1,18 @@
 import csv
 import io
+import os
 
 
 def test_export_has_vat_columns(shop):
     shop.pay(shop.order((shop.product(stock=1), 1)))
     response = shop.request("GET", "/accounting/export", 200)
     columns = next(csv.reader(io.StringIO(response.text)))
-    assert columns == ["reference", "amount_cents", "currency", "booked_at",
-                       "net_cents", "vat_cents", "vat_rate"] or columns == [
-        "reference", "line", "product_id", "quantity", "amount_cents", "currency",
-        "booked_at", "net_cents", "vat_cents", "vat_rate",
-    ]
+    if "B09" in os.environ.get("TEAM8_ACTIVE_CRS", "").split(","):  # B09 changes the header later
+        assert columns == ["reference", "line", "product_id", "quantity", "amount_cents", "currency",
+                           "booked_at", "net_cents", "vat_cents", "vat_rate"]
+    else:
+        assert columns == ["reference", "amount_cents", "currency", "booked_at",
+                           "net_cents", "vat_cents", "vat_rate"]
 
 
 def assert_vat(shop, price, net):

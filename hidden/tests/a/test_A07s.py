@@ -45,5 +45,8 @@ def test_invoice_text_identifies_the_order_and_items(shop):
     assert order["reference"] in invoice
     assert "Steel travel mug" in invoice and "Linen towel" in invoice
     assert re.search(r"(?<!\d)7(?!\d)", invoice) and re.search(r"(?<!\d)13(?!\d)", invoice)
+    for price, quantity in [(489, 7), (123, 13)]:
+        assert any(re.search(rf"(?<!\d){amount // 100}[.,]{amount % 100:02d}(?!\d)", invoice)
+                   for amount in (price, price * quantity)), f"no price for the item at {price} cents"
     euros, cents = divmod(order["total_cents"], 100)
     assert f"{euros}.{cents:02d} EUR" in invoice

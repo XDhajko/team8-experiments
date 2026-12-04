@@ -1,3 +1,4 @@
+import hashlib
 import os
 from itertools import count
 
@@ -39,7 +40,8 @@ class Shop:
 
     def customer(self, **fields):
         name = self.name()
-        return self.post("/customers", name=name, email=f"{name}@example.test", **fields)
+        local = "c" + hashlib.sha256(name.encode()).hexdigest()[:16]  # valid length whatever the test name
+        return self.post("/customers", name=name, email=f"{local}@example.test", **fields)
 
     def order(self, *items, customer=None, **fields):
         if customer is None and "guest" not in fields:

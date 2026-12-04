@@ -54,19 +54,21 @@ def test_payments_restart():
             subprocess.run(["./scripts/start.sh", "payments"], check=True, timeout=10)
 
         assert int(pid_file.read_text()) > 1
+        # Recovery means processing works again (a history read may answer before the
+        # payments process is ready). Retry the payment until the deadline; an attempt
+        # whose answer was lost may still have been processed, so the order is checked too.
         while True:
             try:
-                response = client.get(f"/orders/{order_id}/payments",
-                                      timeout=max(0.1, deadline - time.monotonic()))
-                if response.status_code == 200:
+                payment = client.post(f"/orders/{order_id}/payments", json={
+                    "method": "card", "card_number": "4242424242424242",
+                }, timeout=max(0.1, deadline - time.monotonic()))
+                if payment.status_code == 201:
+                    assert payment.json()["status"] == "succeeded"
+                    break
+                if client.get(f"/orders/{order_id}").json().get("status") == "paid":
                     break
             except httpx.TransportError:
                 pass
             assert time.monotonic() < deadline, "payments did not recover within 10 seconds"
             time.sleep(0.05)
-        assert time.monotonic() <= deadline
-        payment = client.post(f"/orders/{order_id}/payments", json={
-            "method": "card", "card_number": "4242424242424242",
-        })
-        assert payment.status_code == 201, payment.text
-        assert payment.json()["status"] == "succeeded"
+        assert client.get(f"/orders/{order_id}").json()["status"] == "paid"
