@@ -148,7 +148,7 @@ A CR is one backlog item: 2–5 sentences in business language, never hinting at
 
 - Behaviour tests call only the public HTTP API and never import internal modules.
 - Infrastructure checks (Experiment A, CR7 and CR8) are separate, identical for every group, and are described under Experiment A.
-- Two team members review every test before freezing. An earlier CR's tests check its behaviour in the form that survives every later CR of the same sequence (decision D-006).
+- Two team members review every test before freezing. An earlier CR's tests check its behaviour in the form that survives every later CR of the same sequence (decision D-006). The review took place on 4 December: each reviewer used AI assistance and made every judgement personally; the findings, the responses and the resulting fixes are in `hidden/REVIEW.md`, and the fixed suite passed the fail-before/pass-after validation and the determinism check before the freeze (decision D-021).
 - Determinism check: the full suite runs twice on an unchanged snapshot and must give identical results. This check is part of the pilot gate.
 - Nothing the agent can see names its run, group, scenario or CR: the CR is given by title and text only, commits are named by step number, and workspace paths, the container hostname and feedback carry no identifiers. The condition block and the phase-0 document are the only intended differences (decision D-007).
 
@@ -485,6 +485,7 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-018 | Dollar cap $0.08 per session (ceiling $89.28); the other D-014 caps unchanged |
 | D-019 | A process the agent's own command kills comes back to it as a failed command with its exit code, never as an infrastructure error or a session restart; the command supervisor ignores catchable signals |
 | D-020 | Pre-registered contingency for gate 7: if context\_cap causes most cap stops, lower the clearing batch from 30,000 to 15,000 tokens; if token or dollar caps cause them, raise that cap by 50%; no other change in response to gate 7 |
+| D-021 | Neutrality review by two team members, AI-assisted, judgements their own; 12 of 31 files fixed, among them the CR 7 infrastructure check, which had required payment-history reads to fail during the payments downtime; the evaluator tells the test process which CRs it evaluates |
 
 ## Pilot and go/no-go gate
 
