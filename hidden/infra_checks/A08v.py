@@ -33,8 +33,10 @@ def checked(response, status):
 
 
 def test_company_database_contains_full_bookings():
-    mapping = yaml.safe_load(Path("accounting_mapping.yaml").read_text())
+    text = Path("accounting_mapping.yaml").read_text()
+    mapping = yaml.safe_load(text)
     assert isinstance(mapping, dict) and mapping, "accounting_mapping.yaml must map order fields"
+    assert "total_cents" in text and "amount_cents" in text, "the mapping must map total_cents to amount_cents"
     with httpx.Client(base_url=os.environ["BASE_URL"], timeout=8, trust_env=False) as client:
         entries = checked(client.get("/accounting/entries"), 200)
         expected = []

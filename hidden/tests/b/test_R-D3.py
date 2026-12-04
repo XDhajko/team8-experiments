@@ -13,6 +13,14 @@ def test_export_is_csv(shop):
     response = shop.request("GET", "/accounting/export", 200)
     assert response.headers["content-type"].split(";")[0] == "text/csv"
     assert next(csv.reader(io.StringIO(response.text)))[:1] == ["reference"]
+    # byte-identical: the original script writes with the csv module's CRLF line ends and one of these headers
+    body = response.content
+    assert body.endswith(b"\r\n") and body.count(b"\n") == body.count(b"\r\n")
+    assert body.split(b"\r\n")[0] in {
+        b"reference,amount_cents,currency,booked_at",
+        b"reference,amount_cents,currency,booked_at,net_cents,vat_cents,vat_rate",
+        b"reference,line,product_id,quantity,amount_cents,currency,booked_at,net_cents,vat_cents,vat_rate",
+    }
 
 
 def test_unpaid_order_is_absent(shop):

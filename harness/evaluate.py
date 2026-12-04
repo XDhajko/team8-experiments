@@ -138,9 +138,10 @@ def evaluate(
     eval_attempted = False
     postgres_attempted = False
 
-    def execute(*args: str, timeout: float | None = None):
+    def execute(*args: str, timeout: float | None = None, env: tuple[str, ...] = ()):
         remaining = _remaining(deadline)
-        return _docker("exec", name, *args, timeout=min(remaining, timeout or remaining))
+        flags = [flag for item in env for flag in ("--env", item)]
+        return _docker("exec", *flags, name, *args, timeout=min(remaining, timeout or remaining))
 
     with tempfile.TemporaryDirectory(prefix="team8-eval-") as directory:
         snapshot = Path(directory) / "snapshot"
@@ -213,6 +214,8 @@ def evaluate(
                                 "python", "-c", PYTEST_RUNNER, "-c", "/dev/null",
                                 "--rootdir=/", "-o", "junit_family=xunit1",
                                 "-p", "no:cacheprovider", f"--junitxml={report}", *paths,
+                                # tests only, never the system under test: lets a test pick the format its stage requires
+                                env=("TEAM8_ACTIVE_CRS=" + ",".join(cr_ids),),
                             )
                             xml = execute("cat", report)
                             if xml.returncode == 0:

@@ -29,6 +29,8 @@ def test_callback_rejects_signature_for_another_payment(shop):
     request = signed(first["id"])
     request["payment_id"] = second["id"]
     shop.error("POST", "/payments/callback", 401, "invalid_signature", **request)
+    payment, = [row for row in shop.get(f"/orders/{second['order_id']}/payments") if row["id"] == second["id"]]
+    assert payment["settled"] is False
 
 
 def test_confirming_transfer_settles_payment(shop):
