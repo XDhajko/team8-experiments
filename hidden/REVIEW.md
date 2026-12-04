@@ -57,7 +57,7 @@ only the lifecycle or mapping details permitted by their contracts.
 
 | File | Response |
 | --- | --- |
-| test_A07s.py | Fixed (both reviewers): each item's price must appear, as unit or line amount with two decimals (`4.89` or `4,89`), in any layout. |
+| test_A07s.py | Fixed (both reviewers): each item's price must appear, as unit or line amount with two decimals (`4.89` or `4,89`), in any layout. The reference solution now prints unit prices, as the CR text asks. |
 | test_B04.py | Fixed (both reviewers): the evaluator now passes the evaluated CR ids to the test process only (`TEAM8_ACTIVE_CRS`; the system under test never sees it). Before B09 the seven-column header is required, from B09 on the ten-column one. This replaces the response to Reviewer 1. |
 | test_B10.py | Fixed: after the rejected callback, the payment is read back and must still be unsettled. |
 | test_R-D3.py | Fixed: `test_export_is_csv` now checks the bytes the original script writes: CRLF line ends throughout (csv module default) and one of the three known headers exactly. A comparison with the pre-repayment export itself is not possible, because the tests see only the snapshot under evaluation. |

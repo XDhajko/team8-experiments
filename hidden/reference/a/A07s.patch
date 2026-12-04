@@ -22,7 +22,7 @@ index 9821c35..fe1edda 100644
 +    lines = [order["reference"]]
 +    for item in order["items"]:
 +        name = get_product(item["product_id"])["name"]
-+        lines.append(f"{name} × {item['quantity']}")
++        lines.append(f"{name} × {item['quantity']} at {item['unit_price_cents'] // 100}.{item['unit_price_cents'] % 100:02d} EUR")
 +    euros, cents = divmod(order["total_cents"], 100)
 +    lines.append(f"{euros}.{cents:02d} EUR")
 +    SimpleDocTemplate(output).build([Paragraph(escape(line), style) for line in lines])
