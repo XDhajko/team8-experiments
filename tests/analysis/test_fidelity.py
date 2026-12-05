@@ -188,7 +188,8 @@ def test_test_first_reads_timeout_and_piped_runs_d027():
                 "files_changed": list(files), "exit_code": exit_code, "output": output}
     write = shell(0, "cat > tests/test_x.py", ["tests/test_x.py"])
     edit = shell(2, "edit", ["app/x.py"])
-    for command in ["timeout 115 uv run pytest -q", "timeout -s KILL 60 pytest", "uv run pytest -q | tail -5"]:
+    for command in ["timeout 115 uv run pytest -q", "timeout -s KILL 60 pytest", "uv run pytest -q | tail -5",
+                    "timeout 110 uv run --no-sync pytest -q x.py", "uv run --locked --with pyyaml pytest"]:
         assert fidelity.pytest_call(shell(1, command))
     piped_fail = shell(1, "timeout 115 uv run pytest -q 2>&1 | tail -15", output="1 failed, 3 passed in 0.4s")
     piped_green = shell(1, "uv run pytest -q | tail -5", output="4 passed in 0.3s")
