@@ -156,3 +156,26 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 - **Harness.** The evaluator passes the ids of the CRs under evaluation to the test process only (`TEAM8_ACTIVE_CRS`, a `docker exec` variable); the system under test never sees it. Identical for all groups.
 - **Not adopted.** Proving that the A08v adapter applies its mapping (needs editing the file and restarting during the check, which neither contract nor protocol describes); comparing A08v only against the check's own fixtures (the contract says every entry is stored, and the fixed test order is identical for all groups); a price format in A07s beyond two decimals (the interface fixes a format only for the total).
 - **Checked.** The fixed suite passed the WP5 fail-before/pass-after validation, the determinism check and the full test suite before the freeze.
+
+## D-022 · 5 Dec 2026 · Pilot gate 7: total-token cap raised to 3,000,000 (D-020 applied)
+
+- **Pilot result.** A cap ended 3 of 22 BDUF sessions (14%), 1 of 22 Lean, 0 of 20 Agile, 0 in Experiment B. All four were `token_cap` (A08v, A09v, A10 in BDUF r2; A08v in Lean r2), each near 2,000,000 tokens at $0.056–0.065, and all four CRs passed.
+- **Amendment.** Under D-020 the one permitted adjustment is raising that cap by 50%: the total-token cap per session is **3,000,000**. Every other cap is unchanged (60,000 output tokens, 80 tool calls, 95,000-token prompt guard, $0.08). Identical for all groups; the ceiling stays 1,116 × $0.08 = $89.28.
+- **No re-pilot.** D-020 permits no further adjustment, so a re-pilot could not change any decision.
+- **Known consequence.** Sessions that reached 2,000,000 tokens cost about $0.06, so some may now stop on the $0.08 dollar cap instead (around 2.5 million tokens). Cap-stop rates are reported per group, by cap.
+- **Start.** Experiment A starts in full as soon as gate 3 (fidelity) passes.
+
+## D-023 · 5 Dec 2026 · Pilot gate 6: rules for the D2/D3 diagnostic, fixed before inspection
+
+- **Pilot result.** Gate 6's model part passed (accounting and recovery checks; end-to-end run on pilot parameters). Its interest part failed: D1-only showed excess tokens over C0 on all three touching CRs (B02 +246,884, B05 +64,755, B08 +200,674); D2-only on none (B03 −162,007, B06 −442,267, B10 −337,195) and D3-only on none (B04 −34,228, B09 −31,059). One run per codebase. Debt status shows D2 and D3 present throughout their runs. These rules were committed before any transcript or diff of the pilot was opened; only the log lines (tokens, debt status) had been read.
+- **Exercised.** In the D2-only pilot run, D2 is exercised in B03, B06 or B10 if that step's diff (commit_before to commit_after) changes a file that calls paylib v1: a file that imports or calls `paylib` in its version before the step, while the lock file holds paylib 1. In the D3-only pilot run, D3 is exercised in B04 or B09 if that step's diff changes the export script (`scripts/export_accounting.py`) or a file that runs it: a file whose version before the step names `export_accounting`.
+- **Badly seeded** means a touching CR where its item was not exercised. Only then is one fix proposed, with a re-pilot of B.
+- **If every touching CR exercised its item** but showed no excess, no fix is proposed. Instead an amendment is drafted for the owner's decision: gate 6's purpose (debt visible and exercised) is met, the null interest is a result, and B proceeds in full.
+
+## D-024 · 5 Dec 2026 · Experiment B analysis populations: intention-to-treat primary, debt-present secondary
+
+- **Why.** In the pilot the agent created D1-style debt itself (stock SQL inside the orders package at B02 in the D2-only and D3-only runs) and repaid D1 on its own (at B05 in the D1-only run), so a single-debt codebase does not stay single-debt.
+- **Primary analysis: by assigned codebase (intention-to-treat).** Every stage-1 parameter is estimated from the codebase each run was assigned, whatever the debt status became during the run. Nothing is excluded or reclassified.
+- **Secondary analysis: debt present before the CR.** The same estimates restricted to CRs where the item was present before the CR, per `debt_status` on the previous step's line (the baseline line for CR 1). Reported beside the primary result, never replacing it.
+- **Descriptive.** Agent-created debt (an item absent before a CR and present after it) and agent-repaid debt (present before, absent after, outside a repayment CR) are counted per item and per group (codebase in B, bundle in A where the checker applies) and reported.
+- The analysis code for the secondary and descriptive parts is written after this registration and before the first full B run is analysed.
