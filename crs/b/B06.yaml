@@ -10,7 +10,7 @@ touches:
 debt_items:
 - D2
 text: |
-  Customers can ask for a refund of a paid order. The goods have already shipped, so nothing returns to stock. The payment is refunded in full, and the accountant sees the refund as a negative entry.
+  Customers can ask for a refund of a paid order. The goods have already shipped, so nothing returns to stock. The payment is refunded in full, and the accountant sees the refund as a negative entry. Card payments go back to the customer's card through the payment provider.
 interface: |
   POST /orders/{id}/refund -> 200 order with "status": "refunded" and "refund": {"amount_cents": int, "status": "succeeded"}; its payment gets "status": "refunded", and an accounting entry with the order reference and the negative amount is recorded. Order not paid -> 409 order_not_paid; already refunded -> 409 already_refunded; 404 order_not_found. Stock is unchanged.
 contract: null

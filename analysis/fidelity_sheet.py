@@ -51,6 +51,14 @@ def pytest_call(event):
         if word in {";", "&&", "||", "|", "&", "(", ")"}:
             while head and ("=" in head[0] or head[0] in {"env", "command", "exec"}):
                 head.pop(0)
+            if head[:1] == ["timeout"]:  # D-027: `timeout [options] DURATION pytest ...`
+                head.pop(0)
+                while head and head[0].startswith("-"):
+                    option = head.pop(0)
+                    if option in {"-s", "-k", "--signal", "--kill-after"} and head:
+                        head.pop(0)  # the option's value
+                if head:
+                    head.pop(0)  # the duration
             if head[:2] == ["uv", "run"]:
                 head = head[2:]
             if head and re.fullmatch(r"(?:\S+/)?python(?:3(?:\.\d+)?)?", head[0]):
@@ -63,6 +71,15 @@ def pytest_call(event):
     return False
 
 
+# D-027: a pipe (`pytest ... | tail`) reports the last command's exit code, so a failing run is also
+# recognised by pytest's own summary in the output.
+PYTEST_FAILURE = re.compile(r"^(?:FAILED|ERROR) |\b\d+ (?:failed|errors?)\b", re.M)
+
+
+def run_failed(event):
+    return event["exit_code"] not in (0, None) or bool(PYTEST_FAILURE.search(event.get("output") or ""))
+
+
 def test_first(events):
     wrote_test = False
     failed = False
@@ -73,7 +90,7 @@ def test_first(events):
             if failed:
                 return "pass"
             return "inconclusive" if changed_test else "fail"
-        if wrote_test and pytest_call(event) and event["exit_code"] not in (0, None):
+        if wrote_test and pytest_call(event) and run_failed(event):
             failed = True
         wrote_test |= changed_test
     return "fail"

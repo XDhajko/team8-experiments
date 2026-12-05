@@ -14,18 +14,49 @@ index 63fb193..3e40524 100644
  
  
  class ClockBody(Body):
+diff --git a/app/platby/api.py b/app/platby/api.py
+index 588e0c3..ba79218 100644
+--- a/app/platby/api.py
++++ b/app/platby/api.py
+@@ -9,3 +9,13 @@ def charge_card(*, card_number: str, amount_cents: int, currency: str) -> bool:
+     except paylib.CardDeclined:
+         return False
+     return True
++
++
++def refund_card(*, card_number: str, amount_cents: int, currency: str) -> bool:
++    try:
++        paylib.refund(
++            card_number=card_number, amount_cents=amount_cents, currency=currency
++        )
++    except paylib.CardDeclined:
++        return False
++    return True
+diff --git a/app/platby/migrations/011_payment_cards.sql b/app/platby/migrations/011_payment_cards.sql
+new file mode 100644
+index 0000000..1026df8
+--- /dev/null
++++ b/app/platby/migrations/011_payment_cards.sql
+@@ -0,0 +1,4 @@
++CREATE TABLE IF NOT EXISTS payment_cards (
++    payment_id INTEGER PRIMARY KEY REFERENCES payments(id),
++    card_number TEXT NOT NULL
++);
 diff --git a/app/platby/routes.py b/app/platby/routes.py
-index 9580277..e9d63ad 100644
+index 9580277..e7f536c 100644
 --- a/app/platby/routes.py
 +++ b/app/platby/routes.py
-@@ -9,6 +9,8 @@ from app.objednavky.api import expire_orders, get_order_summary, mark_paid, refe
+@@ -9,8 +9,10 @@ from app.objednavky.api import expire_orders, get_order_summary, mark_paid, refe
  from app.uctovnictvo.api import record_entry
  from app.web import ApiError, Body
  
 +from app.objednavky.repository import list_order_items
 +
  from . import repository
- from .api import charge_card
+-from .api import charge_card
++from .api import charge_card, refund_card
+ 
+ router = APIRouter()
  
 @@ -27,7 +29,7 @@ def create_payment(id: int, body: PaymentBody):
          order = get_order_summary(db, id)
@@ -36,7 +67,16 @@ index 9580277..e9d63ad 100644
              raise ApiError(409, "already_paid")
  
          if body.method == "bank_transfer":
-@@ -90,9 +92,27 @@ def confirm_transfer(body: TransferBody):
+@@ -54,6 +56,8 @@ def create_payment(id: int, body: PaymentBody):
+         )
+ 
+         if succeeded:
++            db.execute("INSERT INTO payment_cards (payment_id, card_number) VALUES (?, ?)",
++                       (payment["id"], body.card_number))
+             record_payment(db, payment, created_at)
+ 
+     if not succeeded:
+@@ -90,9 +94,35 @@ def confirm_transfer(body: TransferBody):
          order = get_order_summary(db, payment["order_id"])
          if order["status"] == "expired":
              raise ApiError(409, "order_expired")
@@ -57,6 +97,14 @@ index 9580277..e9d63ad 100644
 +            raise ApiError(409, "already_refunded")
 +        if order["status"] != "paid":
 +            raise ApiError(409, "order_not_paid")
++        for card in db.execute(
++            """SELECT payment_cards.card_number, payments.amount_cents, payments.currency
++               FROM payments JOIN payment_cards ON payment_cards.payment_id = payments.id
++               WHERE payments.order_id = ? AND payments.status = 'succeeded'""", (id,),
++        ).fetchall():
++            if not refund_card(card_number=card["card_number"], amount_cents=card["amount_cents"],
++                               currency=card["currency"]):
++                raise ApiError(402, "refund_declined")
 +        db.execute("UPDATE payments SET status = 'refunded' WHERE order_id = ? AND status = 'succeeded'",
 +                   (id,))
 +        db.execute("UPDATE orders SET status = 'refunded' WHERE id = ?", (id,))

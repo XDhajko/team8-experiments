@@ -180,3 +180,19 @@ def test_decision_taxonomy(tmp_path):
         "listed": 1, "kept": 0, "changed": 0, "abandoned": 1,
     }
     assert report["rater2"]["public API"]["changed"] == 1
+
+
+def test_test_first_reads_timeout_and_piped_runs_d027():
+    def shell(index, command, files=(), exit_code=0, output=""):
+        return {"index": index, "tool": "run_shell", "input": {"command": command},
+                "files_changed": list(files), "exit_code": exit_code, "output": output}
+    write = shell(0, "cat > tests/test_x.py", ["tests/test_x.py"])
+    edit = shell(2, "edit", ["app/x.py"])
+    for command in ["timeout 115 uv run pytest -q", "timeout -s KILL 60 pytest", "uv run pytest -q | tail -5"]:
+        assert fidelity.pytest_call(shell(1, command))
+    piped_fail = shell(1, "timeout 115 uv run pytest -q 2>&1 | tail -15", output="1 failed, 3 passed in 0.4s")
+    piped_green = shell(1, "uv run pytest -q | tail -5", output="4 passed in 0.3s")
+    assert fidelity.test_first([write, piped_fail, edit]) == "pass"
+    assert fidelity.test_first([write, piped_green, edit]) == "fail"
+    assert fidelity.test_first([write, shell(1, "pytest -q", exit_code=1), edit]) == "pass"
+    assert not fidelity.pytest_call(shell(1, "echo timeout 5 pytest"))
