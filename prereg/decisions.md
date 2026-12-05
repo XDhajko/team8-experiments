@@ -193,6 +193,7 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 
 - "Gate 6 is met if each debt item is exercised by its touching CRs (D-023 rules). Measured excess at or below zero is a result reported with its interval, not a gate failure, because gate 6 tests visibility of the seeded debt, and short-term cheap debt is consistent with Nord et al. (2012)."
 - The model part of gate 6 (accounting and recovery checks, end-to-end run on pilot parameters) is unchanged. Recorded before the B re-pilot.
+- **Result (5 Dec, B re-pilot after D-025, 8 runs, 58 sessions, $1.03).** Every touching CR exercised its item by the D-023 rules: D2 in B03, B06 and B10 (each changed `app/platby/api.py` while paylib 1 was locked); D3 in B04 and B09 (both changed `scripts/export_accounting.py`). The model ran end to end on the re-pilot logs. Gate 6 is met. Measured excess per touching CR, in tokens (one run per arm, so no interval is estimable at pilot size): D1 B02 +182,041, B05 −138,975, B08 +94,753; D2 B03 −49,674, B06 −336,979, B10 −46,412; D3 B04 +6,814, B09 +228,399. Gates 1, 2, 5 and 7 also passed for B: no harness errors, 0 failed CRs, $0.0177 per session, 0 rate limits, every session stopped on `done`.
 
 ## D-027 · 5 Dec 2026 · Fidelity: automated test-first rule reads timeout-prefixed and piped pytest runs
 
