@@ -274,6 +274,8 @@ Scored from the transcript, the tool-call order and the git diffs, by an automat
 
 Fidelity is scored with a frozen sheet of atomic checks, one per rule and CR (for example: “CR 6 changed the design document”). A check that cannot apply to a run (a trigger event that did not change anything the rule covers) is marked not applicable and leaves the denominator. A run is faithful if it passes at least 80% of its applicable checks. Two raters score every run independently; disagreements are settled by discussion and κ is reported.
 
+**Automated and human scoring** (decisions D-027, D-029). The automated test-first check recognises pytest runs with a `timeout` prefix and reads pytest's failure summary when a pipe hides the exit code. A check is scored automatically in all 36 runs if, on the six pilot runs, its automated result agrees with the raters' consensus with κ ≥ 0.6 (pooled over that check's items; with one category on both sides, 100% raw agreement is required). Checks below that, and checks without an automated rule, are rated by the two raters in all runs. The raters also rate every check in a seeded random sample of six full runs, two per bundle (A-stable-bduf-r1, A-volatile-bduf-r1, A-volatile-agile-r4, A-stable-agile-r1, A-stable-lean-r1, A-volatile-lean-r5). κ between automated and human scoring is reported for the pilot runs and for the sample.
+
 ### Hypotheses and how each is decided
 
 Each run is reduced to a few numbers before any test, so runs, not CRs, are the units of analysis. T\_k is the run's context-inclusive token consumption on CR k.
@@ -491,6 +493,11 @@ Decisions taken before the freeze are recorded in `prereg/decisions.md` and are 
 | D-022 | Pilot gate 7 failed for BDUF (3 of 22 sessions on the token cap); under D-020 the total-token cap is raised to 3,000,000, no re-pilot; other caps unchanged, so some sessions may stop on the dollar cap instead; cap stops reported per group and cap |
 | D-023 | Pilot gate 6 failed (no excess for D2 or D3); rules for whether each touching CR exercised its item, fixed before the diffs were inspected; a fix and re-pilot of B only if an item was not exercised |
 | D-024 | Experiment B primary analysis by assigned codebase (intention-to-treat); secondary analysis on CRs with the item present before the CR; agent-created and agent-repaid debt reported per group |
+| D-025 | B06 did not exercise D2 because paylib had no refund; both paylib versions gain a refund in their own charge conventions, B06 text gains one sentence (card refunds go through the payment provider), codebases and images rebuilt, B re-piloted |
+| D-026 | Gate 6 is met if each debt item is exercised by its touching CRs; excess at or below zero is a result, not a gate failure |
+| D-027 | Automated test-first check fixed before any scoring: timeout-prefixed pytest runs recognised, failures read from pytest's output when a pipe hides the exit code |
+| D-028 | Contingency, not applied: if an Agile pilot run fails gate 3, the Agile instruction adds "Before changing any non-test file, run the new test and confirm it fails." and only the two Agile runs are re-piloted |
+| D-029 | Fidelity of the full A runs: automated scoring per check where automated-vs-human κ ≥ 0.6 on the pilot runs, human rating otherwise; humans also rate a seeded sample of 6 full runs; both κ reported |
 
 ## Pilot and go/no-go gate
 
@@ -512,7 +519,7 @@ The pilot on 5 December runs complete sequences, including the late overturn and
 3. **Fidelity (A only)**: both pilot runs of every bundle are compliant (≥ 80% of rubric items).
 4. **Checks reachable (A only)**: the CR7 and CR8 infrastructure checks pass in at least one pilot run, which shows they can be passed.
 5. **Cost and throughput**: measured cost per session × planned sessions ≤ $80, and measured throughput finishes the plan within 24 hours of run time without sustained HTTP 429 errors.
-6. **Model (B only)**: the simulation passes both parts of its model check (accounting and recovery) and runs end to end on pilot parameters, and each single-debt codebase shows interest above zero on at least one touching CR, so the seeded debt is visible to the agent.
+6. **Model (B only)**: the simulation passes both parts of its model check (accounting and recovery) and runs end to end on pilot parameters, and each debt item is exercised by its touching CRs (decision D-023 rules). Measured excess at or below zero is a result reported with its interval, not a gate failure, because gate 6 tests visibility of the seeded debt, and short-term cheap debt is consistent with Nord et al. (2012) (decision D-026).
 7. **Caps**: a cap (total tokens, output tokens, tool calls, prompt size or dollars) ends at most 10% of the pilot sessions in every group. If gate 7 fails in the pilot and `context_cap` causes most of the cap stops, the one permitted adjustment is lowering the context-editing minimum clearing batch from 30,000 to 15,000 tokens, applied identically to all groups and recorded as an amendment before the full runs. If token or dollar caps cause them, the one permitted adjustment is raising that cap by 50%. No other change is allowed in response to gate 7 (decision D-020).
 
 ### Decisions
