@@ -385,33 +385,89 @@ def breaks(session):
     return int(outcome["cr_passed"] is False or outcome["regressions"] > 0)
 
 
-def table_b1(boot, templates):
+def debt_present_before(run, session, item):
+    """D-024: the item's debt_status on the line before this session (the baseline line for the first)."""
+    rows = [run.baseline, *run.sessions]
+    index = next(i for i, row in enumerate(rows) if row is session)
+    return rows[index - 1]["b"]["debt_status"][item] == "present"
+
+
+def finite_median(values):
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    return median(values) if values.size else float("nan")
+
+
+def debt_transitions(runs):
+    """D-024 descriptive: per experiment, scenario, group and item, sessions in which the item appeared (agent-created)
+    or disappeared outside a repayment CR (agent-repaid), read from consecutive debt_status lines."""
+    counts = {}
+    for run in runs:
+        rows = [run.baseline, *run.sessions]
+        if run.baseline.get("b") is None:  # the debt checker applies to B codebases only
+            continue
+        for before, after in zip(rows, rows[1:]):
+            for item in ITEMS:
+                key = tuple(run.identity[k] for k in ("experiment", "scenario", "group")) + (item,)
+                entry = counts.setdefault(key, {"runs": set(), "sessions": 0, "created": 0, "repaid": 0})
+                entry["runs"].add(run.identity["run_id"])
+                entry["sessions"] += 1
+                was, now = (row["b"]["debt_status"][item] == "present" for row in (before, after))
+                entry["created"] += not was and now
+                entry["repaid"] += was and not now and after["identity"]["step_kind"] != "repayment"
+    return [{"experiment": experiment, "scenario": scenario, "group": group, "item": item, "runs": len(entry["runs"]),
+             "sessions": entry["sessions"], "agent_created": entry["created"], "agent_repaid": entry["repaid"]}
+            for (experiment, scenario, group, item), entry in sorted(counts.items())]
+
+
+def table_b1(boot, templates, *, present_only=False):
+    """Stage-1 parameters by assigned codebase; with present_only (D-024 secondary), a debt-arm CR counts
+    only where its item was present before it. C0 is never restricted."""
     rows, excess_draws = [], {}
     for item in ITEMS:
         group, early_key = item.lower() + "only", item.lower() + "only_initial"
         if not all(boot.groups.get(key) for key in (group, "c0", early_key)):
             continue
         touching = templates[item]
-        early = lambda run: tokens(run.repayments[0])
-        late = lambda run: tokens(run.repayments[-1])
-        success = lambda run: int(run.repayments[-1]["outcome"]["cr_passed"])
-        event_counts = {arm: lambda run: sum(map(breaks, features_matching(run, touching)))
-                        for arm in (group, "c0")}
+
+        def kept(arm, run, session, item=item):
+            return arm == "c0" or not present_only or debt_present_before(run, session, item)
+
+        def per_session(arm, pick, value):
+            """value of the session pick(run) chooses, NaN where the population excludes it."""
+            def metric(run):
+                session = pick(run)
+                return value(session) if kept(arm, run, session) else np.nan
+            return metric
+
+        first_repayment, last_repayment = (lambda run: run.repayments[0]), (lambda run: run.repayments[-1])
+        early = per_session(early_key, first_repayment, tokens)
+        late = per_session(group, last_repayment, tokens)
+        success = {arm: per_session(arm, last_repayment, lambda s: int(s["outcome"]["cr_passed"]))
+                   for arm in (group, early_key)}
+        touched = lambda arm: lambda run: [s for s in features_matching(run, touching) if kept(arm, run, s)]
+        event_counts = {arm: lambda run, arm=arm: sum(map(breaks, touched(arm)(run))) for arm in (group, "c0")}
+        opportunities = {arm: lambda run, arm=arm: len(touched(arm)(run)) for arm in (group, "c0")}
         counts = {arm: int(boot.values(arm, metric).sum()) for arm, metric in event_counts.items()}
-        totals = {arm: len(boot.groups[arm]) * len(touching) for arm in counts}
-        rate = max(0, counts[group] / totals[group] - counts["c0"] / totals["c0"])
-        rate_draws = np.maximum(0, (boot.sample(group, event_counts[group]).mean(axis=1)
+        totals = {arm: int(boot.values(arm, metric).sum()) for arm, metric in opportunities.items()}
+        rate = (max(0, counts[group] / totals[group] - counts["c0"] / totals["c0"])
+                if totals[group] else float("nan"))
+        # C0 is unrestricted, so its opportunities are always len(touching); with no restriction the scale is 1.
+        scale = ratio(len(touching), boot.sample(group, opportunities[group]).mean(axis=1))
+        rate_draws = np.maximum(0, (boot.sample(group, event_counts[group]).mean(axis=1) * scale
                                     - boot.sample("c0", event_counts["c0"]).mean(axis=1)) / len(touching))
         get_sum = lambda run: sum(map(tokens, features_matching(run, touching)))
-        excess_draws[item] = boot.medians(group, get_sum) - boot.medians("c0", get_sum)
-        early_cost = median(boot.values(early_key, early))
-        late_cost = median(boot.values(group, late))
+        debt_sum = lambda run: get_sum(run) if len(touched(group)(run)) == len(touching) else np.nan
+        excess_draws[item] = boot.medians(group, debt_sum) - boot.medians("c0", get_sum)
+        early_cost = finite_median(boot.values(early_key, early))
+        late_cost = finite_median(boot.values(group, late))
         for template in sorted(touching):
             matching = {template}
-            cost = lambda run: tokens(features_matching(run, matching)[0])
-            event = lambda run: breaks(features_matching(run, matching)[0])
-            base, debt = (median(boot.values(arm, cost)) for arm in ("c0", group))
-            base_draws, debt_draws = (boot.medians(arm, cost) for arm in ("c0", group))
+            pick = lambda run: features_matching(run, matching)[0]
+            cost = {arm: per_session(arm, pick, tokens) for arm in ("c0", group)}
+            event = {arm: per_session(arm, pick, breaks) for arm in ("c0", group)}
+            base, debt = (finite_median(boot.values(arm, cost[arm])) for arm in ("c0", group))
+            base_draws, debt_draws = (boot.medians(arm, cost[arm]) for arm in ("c0", group))
             row = {
                 "item": item, "template": template,
                 **estimate("c0", base, base_draws),
@@ -423,21 +479,26 @@ def table_b1(boot, templates):
                 **estimate("principal_ratio", float(ratio(late_cost, early_cost)),
                            ratio(boot.medians(group, late), boot.medians(early_key, early))),
                 **estimate("repayment_success",
-                           np.concatenate([boot.values(arm, success) for arm in (group, early_key)]).mean(),
-                           np.concatenate([boot.sample(arm, success) for arm in (group, early_key)], axis=1).mean(axis=1)),
-                **estimate("post_repayment_success", boot.values(group, success).mean(),
-                           boot.sample(group, success).mean(axis=1)),
-                **estimate("initial_repayment_success", boot.values(early_key, success).mean(),
-                           boot.sample(early_key, success).mean(axis=1)),
+                           np.nanmean(np.concatenate([boot.values(arm, success[arm]) for arm in (group, early_key)])),
+                           np.nanmean(np.concatenate([boot.sample(arm, success[arm]) for arm in (group, early_key)], axis=1), axis=1)),
+                **estimate("post_repayment_success", np.nanmean(boot.values(group, success[group])),
+                           np.nanmean(boot.sample(group, success[group]), axis=1)),
+                **estimate("initial_repayment_success", np.nanmean(boot.values(early_key, success[early_key])),
+                           np.nanmean(boot.sample(early_key, success[early_key]), axis=1)),
                 **estimate("breakage_rate", rate, rate_draws),
-                "template_breaks": int(boot.values(group, event).sum()),
-                "template_c0_breaks": int(boot.values("c0", event).sum()),
+                "template_breaks": int(np.nansum(boot.values(group, event[group]))),
+                "template_c0_breaks": int(boot.values("c0", event["c0"]).sum()),
                 "touching_breaks": counts[group], "touching_c0_breaks": counts["c0"],
                 "touching_crs": totals[group], "touching_c0_crs": totals["c0"],
-                "breakage_stress_rate": min(1, 3 / totals[group]) if counts[group] == 0 else rate,
-                **{f"{field}_{arm}": median(boot.values(key, lambda run, f=field: features_matching(run, matching)[0]["usage"][f]))
+                "breakage_stress_rate": (min(1, 3 / totals[group]) if totals[group] else float("nan"))
+                if counts[group] == 0 else rate,
+                **{f"{field}_{arm}": finite_median(boot.values(key, per_session(key, pick, lambda s, f=field: s["usage"][f])))
                    for field in ("clearings_count", "tokens_cleared") for arm, key in (("c0", "c0"), ("debt", group))},  # D-017
             }
+            if present_only:
+                row.update(population="debt_present",
+                           debt_crs_kept=int(np.isfinite(boot.values(group, cost[group])).sum()),
+                           debt_crs_assigned=len(boot.groups[group]))
             rows.append(row)
     return rows, excess_draws
 
@@ -635,6 +696,8 @@ def analyze(results, model, out, *, ratings=None):
                 figure_a1(a_boots, out)
             b1, excess = table_b1(b_boot, templates)
             write_csv(out / "table_b1.csv", b1)
+            write_csv(out / "table_b1_debt_present.csv", table_b1(b_boot, templates, present_only=True)[0])  # D-024
+            write_csv(out / "debt_transitions.csv", debt_transitions(runs))  # D-024
             if all(item in excess for item in ITEMS):
                 b3_row = interval(ratio(excess["D3"], b_boot.medians("c0", touching_cost(templates["D3"]))))
                 lo, hi = b3_row

@@ -180,6 +180,7 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 - **Secondary analysis: debt present before the CR.** The same estimates restricted to CRs where the item was present before the CR, per `debt_status` on the previous step's line (the baseline line for CR 1). Reported beside the primary result, never replacing it.
 - **Descriptive.** Agent-created debt (an item absent before a CR and present after it) and agent-repaid debt (present before, absent after, outside a repayment CR) are counted per item and per group (codebase in B, bundle in A where the checker applies) and reported.
 - The analysis code for the secondary and descriptive parts is written after this registration and before the first full B run is analysed.
+- **Implemented (5 Dec, before any full B result was opened).** `analysis/analysis.py` writes `table_b1_debt_present.csv` (the measured stage-1 table restricted to debt-arm CRs whose item was present on the previous line; C0 is never restricted; columns `debt_crs_kept` / `debt_crs_assigned`) and `debt_transitions.csv` (agent-created and agent-repaid counts per experiment, scenario, group and item; A logs carry no debt status, so A has no rows). The Monte Carlo model keeps the primary (ITT) parameters. Primary outputs are byte-identical to the previous code on the synthetic data; tested in `tests/analysis/test_analysis.py` and on both B pilots (pilot 1's agent-repaid D1 at B05 drops d1only B08 from the secondary table).
 
 ## D-025 · 5 Dec 2026 · B06 seeding fix: paylib gains a refund (D-023 outcome)
 
