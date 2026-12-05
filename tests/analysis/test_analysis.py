@@ -143,3 +143,38 @@ def test_cap_gate_per_group():
     ok = cap_gate([run("lean", ["done"] * 10), run("bduf", ["done"] * 9 + ["token_cap"])])
     assert ok["gate_caps_pass"] and ok["cap_share_by_group"]["bduf"] == 0.1
     assert not cap_gate([run("agile", ["done"] * 8 + ["cost_cap", "tool_cap"])])["gate_caps_pass"]
+
+
+def test_d024_debt_present_population_and_transitions(tmp_path):
+    import json
+
+    results, out = tmp_path / "results", tmp_path / "out"
+    synthetic_logs(results)
+
+    def set_d1(run_id, from_step, status):
+        path = results / f"{run_id}.jsonl"
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        for row in rows[from_step:]:
+            row["b"]["debt_status"]["D1"] = status
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    set_d1("B-calibration-d1only-r1", 5, "resolved")  # agent repays D1 in feature CR B05
+    set_d1("B-calibration-c0-r1", 2, "present")  # agent creates D1 in B02
+    analyze(results, tmp_path / "no-model", out)
+
+    primary = {row["template"]: row for row in csv_rows(out, "table_b1", item="D1")}
+    secondary = {row["template"]: row for row in csv_rows(out, "table_b1_debt_present", item="D1")}
+    assert "population" not in primary["B08"] and primary["B08"]["touching_crs"] == "18"  # ITT keeps all
+    assert [secondary[t]["debt_crs_kept"] for t in ("B02", "B05", "B08")] == ["6", "6", "5"]
+    assert secondary["B08"]["touching_crs"] == "17" and secondary["B08"]["touching_c0_crs"] == "18"
+    assert float(secondary["B08"]["breakage_rate"]) == pytest.approx(1 / 17)
+    assert float(secondary["B08"]["post_repayment_success"]) == 1  # r1's R-D1 is excluded, not failed
+    # Where every CR had its item, the secondary estimates equal the primary ones.
+    for p_row, s_row in zip(csv_rows(out, "table_b1", item="D2"), csv_rows(out, "table_b1_debt_present", item="D2")):
+        assert {k: s_row[k] for k in p_row} == p_row
+
+    transitions = {(r["group"], r["item"]): r for r in csv_rows(out, "debt_transitions", scenario="calibration")}
+    assert (transitions["d1only", "D1"]["agent_repaid"], transitions["d1only", "D1"]["agent_created"]) == ("1", "0")
+    assert (transitions["c0", "D1"]["agent_created"], transitions["c0", "D1"]["agent_repaid"]) == ("1", "0")
+    assert transitions["d2only", "D2"]["agent_repaid"] == "0"
+    assert not any(r["experiment"] == "A" for r in transitions.values())
