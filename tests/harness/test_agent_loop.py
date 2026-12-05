@@ -140,8 +140,8 @@ def test_tool_cap_after_80_calls(tmp_path):
     assert s.tool_calls == 80
 
 
-def test_caps_are_d018():
-    assert Caps() == Caps(total_tokens=2_000_000, output_tokens=60_000, tool_calls=80, prompt_tokens=95_000, usd=0.08)
+def test_caps_are_d022():
+    assert Caps() == Caps(total_tokens=3_000_000, output_tokens=60_000, tool_calls=80, prompt_tokens=95_000, usd=0.08)
 
 
 def test_cost_cap_no_request_can_cross_eight_cents(tmp_path):

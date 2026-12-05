@@ -39,7 +39,7 @@ CONTEXT_MANAGEMENT = {"edits": [{  # D-017
 
 @dataclass(frozen=True)
 class Caps:
-    total_tokens: int = 2_000_000
+    total_tokens: int = 3_000_000  # D-022 (D-020 applied after pilot gate 7)
     output_tokens: int = 60_000
     tool_calls: int = 80
     prompt_tokens: int = 95_000
