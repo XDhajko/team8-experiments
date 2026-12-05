@@ -212,3 +212,9 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 - **Human otherwise.** Checks with κ < 0.6, and checks without an automated rule, are rated by the two raters in all 36 runs.
 - **Human sample.** The raters also rate every check in a seeded random sample of 6 full runs, 2 per bundle, drawn now with `random.Random(20261205)`, sampling 2 from the sorted run ids of each bundle in `matrices/exp_a.yaml`, in the order BDUF, Agile, Lean: A-stable-bduf-r1, A-volatile-bduf-r1; A-volatile-agile-r4, A-stable-agile-r1; A-stable-lean-r1, A-volatile-lean-r5.
 - **Reported.** κ between automated and human scoring on the pilot runs and on the sample, per check, beside the inter-rater κ.
+
+## D-030 · 5 Dec 2026 · Full B runs start on 5 Dec (dated note)
+
+- **Start.** The owner gave the go for the full B runs (`matrices/exp_b.yaml`, 54 runs) on 5 Dec 2026, one day earlier than planned, after B passed gates 1, 2, 5, 6 and 7 (D-026 result). A starts as soon as gate 3 is in from both raters.
+- **Spend.** Harness spend limit `--spend-limit 45` (USD). The ledger `results/state/spend.jsonl` is cumulative and already holds the $3.78 pilot spend, so $41.22 remains for the full runs. The Console's $100 monthly limit is unchanged.
+- **Blinding.** During the runs only errors, cap stops and spend are monitored. No per-CR token result or excess value from the full B runs is opened until the D-024 analysis code (secondary population; agent-created and agent-repaid debt) is written, tested on pilot data and committed; that commit's hash is reported to the owner before any B result.
