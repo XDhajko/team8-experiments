@@ -180,3 +180,34 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 - **Secondary analysis: debt present before the CR.** The same estimates restricted to CRs where the item was present before the CR, per `debt_status` on the previous step's line (the baseline line for CR 1). Reported beside the primary result, never replacing it.
 - **Descriptive.** Agent-created debt (an item absent before a CR and present after it) and agent-repaid debt (present before, absent after, outside a repayment CR) are counted per item and per group (codebase in B, bundle in A where the checker applies) and reported.
 - The analysis code for the secondary and descriptive parts is written after this registration and before the first full B run is analysed.
+
+## D-025 · 5 Dec 2026 · B06 seeding fix: paylib gains a refund (D-023 outcome)
+
+- **Why.** By the D-023 rules B06 (refunds) did not exercise D2, because neither paylib version offered a refund; no refund implementation could touch D2.
+- **paylib.** Both versions gain `refund`, following each version's own `charge` conventions and nothing more: v1 `refund(card_number, amount, currency, /)` with a decimal-string amount and integer result codes (EUR only); v2 `refund(*, card_number, amount_cents, currency)` raising `ValueError` or `CardDeclined`. Versions stay 1.0.0 and 2.0.0. The wheels are rebuilt reproducibly (`codebases/paylib/build_wheels.py`); their new SHA-256 replaces the old in C0's lock file, the D2 debt patch and the R-D2 reference. The four debt variants are regenerated from C0 (`codebases/build_b_variants.py`); only their wheels and lock hashes change. Images are rebuilt.
+- **B06 text** gains one business sentence: "Card payments go back to the customer's card through the payment provider." Interface and hidden tests are unchanged.
+- **B06 reference** keeps the card number of each successful card payment in a new table (`payment_cards`, so the payment shape is unchanged) and refunds through `paylib.refund`; B07–B10 references still apply on top.
+- **Re-pilot of B.** The first pilot's B runs are archived under `dev/pilot1-B-2026-12-05/` (kept, excluded from every analysis); the B rows of `matrices/pilot.yaml` run again. The A pilot is not affected.
+
+## D-026 · 5 Dec 2026 · Gate 6 criterion (owner's wording)
+
+- "Gate 6 is met if each debt item is exercised by its touching CRs (D-023 rules). Measured excess at or below zero is a result reported with its interval, not a gate failure, because gate 6 tests visibility of the seeded debt, and short-term cheap debt is consistent with Nord et al. (2012)."
+- The model part of gate 6 (accounting and recovery checks, end-to-end run on pilot parameters) is unchanged. Recorded before the B re-pilot.
+
+## D-027 · 5 Dec 2026 · Fidelity: automated test-first rule reads timeout-prefixed and piped pytest runs
+
+- **Bug.** The automated test-first check (`analysis/fidelity_sheet.py`) did not recognise `timeout N pytest …` as a pytest run, and judged a run failing only by its exit code, which a pipe (`pytest … | tail`) sets to the last command's. On the six A pilot runs it marked 13 Agile CRs as not test-first in which the agent had written its test and seen it fail.
+- **Fix.** The pytest detector accepts a `timeout [options] DURATION` prefix; a run counts as failing if its exit code is non-zero or its output shows pytest's failure summary (`N failed`, `N error(s)`, or a line starting `FAILED ` or `ERROR `). Tested. Applied before any scoring, identically to every run.
+
+## D-028 · 5 Dec 2026 · Contingency, drafted and not applied: stronger Agile instruction
+
+- **Applies only if** Agile pilot run r1 (or any Agile pilot run) fails gate 3 after rating.
+- **Change.** In `prompts/condition_agile.md`, the first bullet's sentence "First write or extend an automated test that captures the new behaviour, and run it to see it fail." is followed by: "Before changing any non-test file, run the new test and confirm it fails."
+- **Re-pilot** then covers only the two Agile pilot runs, because the BDUF and Lean prompts are unchanged. Recorded as an amendment before that re-pilot.
+
+## D-029 · 5 Dec 2026 · Fidelity scoring of the full Experiment A runs
+
+- **Automated primary, per check.** A check (a rubric rule, e.g. `test_first`, `refactoring`, `design_update`) is scored automatically in all 36 A runs if its automated result agrees with the human rating on the six pilot runs with Cohen's κ ≥ 0.6, pooled over that rule's items in the six runs; the human rating is the two raters' consensus after discussion. If κ is undefined because both sides use one category only, the check qualifies only with 100% raw agreement.
+- **Human otherwise.** Checks with κ < 0.6, and checks without an automated rule, are rated by the two raters in all 36 runs.
+- **Human sample.** The raters also rate every check in a seeded random sample of 6 full runs, 2 per bundle, drawn now with `random.Random(20261205)`, sampling 2 from the sorted run ids of each bundle in `matrices/exp_a.yaml`, in the order BDUF, Agile, Lean: A-stable-bduf-r1, A-volatile-bduf-r1; A-volatile-agile-r4, A-stable-agile-r1; A-stable-lean-r1, A-volatile-lean-r5.
+- **Reported.** κ between automated and human scoring on the pilot runs and on the sample, per check, beside the inter-rater κ.

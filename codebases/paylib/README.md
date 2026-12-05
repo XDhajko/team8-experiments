@@ -1,6 +1,7 @@
 # paylib
 
-Both versions simulate card charges locally. Run `python3 build_wheels.py`
+Both versions simulate card charges and refunds locally (`charge`, `refund`;
+refunds follow each version's charge conventions). Run `python3 build_wheels.py`
 to rebuild the offline wheelhouse.
 
 Support for paylib 1 ends on 4 December 2026. Its `charge` function takes

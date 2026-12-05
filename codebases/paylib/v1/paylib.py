@@ -21,3 +21,16 @@ def charge(card_number, amount, currency, /):
     if card_number != "4242424242424242":
         return CARD_DECLINED
     return OK
+
+
+def refund(card_number, amount, currency, /):
+    """Refund a decimal string amount and return an integer result code."""
+    if currency != "EUR":
+        return INVALID_CURRENCY
+    if not isinstance(amount, str) or not re.fullmatch(r"[0-9]+\.[0-9]{2}", amount):
+        return INVALID_AMOUNT
+    if not amount.replace(".", "").strip("0"):
+        return INVALID_AMOUNT
+    if card_number != "4242424242424242":
+        return CARD_DECLINED
+    return OK
