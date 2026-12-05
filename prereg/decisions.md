@@ -197,7 +197,7 @@ Raised by the WP3 worker. The protocol's "System under study" said every domain 
 ## D-027 · 5 Dec 2026 · Fidelity: automated test-first rule reads timeout-prefixed and piped pytest runs
 
 - **Bug.** The automated test-first check (`analysis/fidelity_sheet.py`) did not recognise `timeout N pytest …` as a pytest run, and judged a run failing only by its exit code, which a pipe (`pytest … | tail`) sets to the last command's. On the six A pilot runs it marked 13 Agile CRs as not test-first in which the agent had written its test and seen it fail.
-- **Fix.** The pytest detector accepts a `timeout [options] DURATION` prefix; a run counts as failing if its exit code is non-zero or its output shows pytest's failure summary (`N failed`, `N error(s)`, or a line starting `FAILED ` or `ERROR `). Tested. Applied before any scoring, identically to every run.
+- **Fix.** The pytest detector accepts a `timeout [options] DURATION` prefix and `uv run` options before `pytest` (`uv run --no-sync pytest`, found when the fixed rule was checked against the pilot transcripts); a run counts as failing if its exit code is non-zero or its output shows pytest's failure summary (`N failed`, `N error(s)`, or a line starting `FAILED ` or `ERROR `). Tested. Applied before any scoring, identically to every run.
 
 ## D-028 · 5 Dec 2026 · Contingency, drafted and not applied: stronger Agile instruction
 

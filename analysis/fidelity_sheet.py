@@ -34,6 +34,10 @@ def is_source(path):
     return path.suffix in {".py", ".sql", ".sh"} and "docs" not in path.parts and not is_test(path)
 
 
+UV_RUN_VALUE_OPTIONS = {"--with", "--python", "-p", "--directory", "--project", "--group", "--extra",
+                        "--package", "--env-file", "--index", "--find-links", "-f", "--with-requirements"}
+
+
 def pytest_call(event):
     if event["tool"] != "run_shell":
         return False
@@ -61,6 +65,10 @@ def pytest_call(event):
                     head.pop(0)  # the duration
             if head[:2] == ["uv", "run"]:
                 head = head[2:]
+                while head and head[0].startswith("-"):  # D-027: `uv run --no-sync pytest`
+                    option = head.pop(0)
+                    if option in UV_RUN_VALUE_OPTIONS and "=" not in option and head:
+                        head.pop(0)
             if head and re.fullmatch(r"(?:\S+/)?python(?:3(?:\.\d+)?)?", head[0]):
                 head = head[2:] if head[1:2] == ["-m"] else []
             if head and re.fullmatch(pattern, head[0]):
