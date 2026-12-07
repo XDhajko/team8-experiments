@@ -1,6 +1,7 @@
 """Generate the preregistered reports with python -m analysis.analysis."""
 
 import argparse
+import shutil
 import csv
 from dataclasses import dataclass
 from functools import lru_cache
@@ -272,6 +273,25 @@ def write_csv(path, rows):
             writer.writerows(rows)
 
 
+NO_ELIGIBLE = "no eligible CRs"
+
+
+def show_no_eligible(rows):
+    """Display only: a NaN cell in the debt-present table means no debt-arm CR met the D-024 condition."""
+    return [{key: NO_ELIGIBLE if isinstance(value, float) and np.isnan(value) else value
+             for key, value in row.items()} for row in rows]
+
+
+def save_figure(plt, fig, out, name):
+    """The 160 dpi PNG as before, plus 300 dpi PNG and SVG copies for the essays under out/essay/."""
+    fig.savefig(out / f"{name}.png", dpi=160)
+    essay = out / "essay"
+    essay.mkdir(exist_ok=True)
+    fig.savefig(essay / f"{name}.png", dpi=300)
+    fig.savefig(essay / f"{name}.svg")
+    plt.close(fig)
+
+
 def touch_templates():
     templates = {item: set() for item in ITEMS}
     for path in sorted((ROOT / "crs/b").glob("B*.yaml")):
@@ -371,8 +391,7 @@ def figure_a1(boots, out):
         ax.legend(fontsize=8)
     axes[0].set_ylabel("Percent of pooled scenario median")
     fig.suptitle("Cumulative tokens with pointwise 95% bootstrap intervals")
-    fig.savefig(out / "figure_a1.png", dpi=160)
-    plt.close(fig)
+    save_figure(plt, fig, out, "figure_a1")
     write_csv(out / "figure_a1.csv", rows)
 
 
@@ -553,8 +572,7 @@ def model_reports(directory, out, measured_b1):
         ax.legend()
     axes[0].set_ylabel("Cumulative tokens")
     fig.suptitle("Expected cumulative tokens with 90% predictive intervals")
-    fig.savefig(out / "figure_b1.png", dpi=160)
-    plt.close(fig)
+    save_figure(plt, fig, out, "figure_b1")
     write_csv(out / "figure_b1.csv", trajectories)
 
     expected_grid = {(q1 / 100, q2 / 100) for q1 in range(10, 61, 10) for q2 in (5, 10, 15, 20)}
@@ -570,8 +588,7 @@ def model_reports(directory, out, measured_b1):
         ax.text(x, y, winner or "—", ha="center", va="center")
     ax.set(xlabel="q1", ylabel="q2 = q3", xlim=(.045, .655), ylim=(.02, .23),
            title="Winning policy by profile (shade indicates probability of being best)")
-    fig.savefig(out / "figure_b2.png", dpi=160)
-    plt.close(fig)
+    save_figure(plt, fig, out, "figure_b2")
     write_csv(out / "figure_b2.csv", grid)
     write_csv(out / "table_b2.csv", policies)
 
@@ -696,7 +713,8 @@ def analyze(results, model, out, *, ratings=None):
                 figure_a1(a_boots, out)
             b1, excess = table_b1(b_boot, templates)
             write_csv(out / "table_b1.csv", b1)
-            write_csv(out / "table_b1_debt_present.csv", table_b1(b_boot, templates, present_only=True)[0])  # D-024
+            write_csv(out / "table_b1_debt_present.csv",  # D-024
+                      show_no_eligible(table_b1(b_boot, templates, present_only=True)[0]))
             write_csv(out / "debt_transitions.csv", debt_transitions(runs))  # D-024
             if all(item in excess for item in ITEMS):
                 b3_row = interval(ratio(excess["D3"], b_boot.medians("c0", touching_cost(templates["D3"]))))
@@ -724,6 +742,10 @@ def analyze(results, model, out, *, ratings=None):
             row.update({f"cum{i}": value for i, value in enumerate(run.cumulative)})
         run_rows.append(row)
     write_csv(out / "runs.csv", run_rows)
+    (out / "essay").mkdir(exist_ok=True)
+    for name in ("table_a1", "table_b1", "table_b2", "table_b3"):
+        if (out / f"{name}.csv").exists():
+            shutil.copyfile(out / f"{name}.csv", out / "essay" / f"{name}.csv")
 
 
 def main():

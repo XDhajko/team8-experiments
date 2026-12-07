@@ -178,3 +178,9 @@ def test_d024_debt_present_population_and_transitions(tmp_path):
     assert (transitions["c0", "D1"]["agent_created"], transitions["c0", "D1"]["agent_repaid"]) == ("1", "0")
     assert transitions["d2only", "D2"]["agent_repaid"] == "0"
     assert not any(r["experiment"] == "A" for r in transitions.values())
+
+
+def test_debt_present_display_marks_nan_only():
+    from analysis.analysis import NO_ELIGIBLE, show_no_eligible
+    rows = show_no_eligible([{"item": "D1", "excess": float("nan"), "c0": 1.5, "kept": 0, "note": ""}])
+    assert rows == [{"item": "D1", "excess": NO_ELIGIBLE, "c0": 1.5, "kept": 0, "note": ""}]
