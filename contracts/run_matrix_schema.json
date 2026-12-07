@@ -23,7 +23,7 @@
         "enum": ["volatile", "stable", "calibration", "initial_principal", "validation"],
         "description": "A: volatile | stable. B: calibration (C0 and D-only runs), initial_principal (single R-Di session on the starting D-only codebase), validation (C-debt runs)."
       },
-      "rep": {"type": "integer", "minimum": 1, "maximum": 6},
+      "rep": {"type": "integer", "minimum": 1, "maximum": 12},
       "codebase": {"enum": ["a_skeleton", "b_c0", "b_d1only", "b_d2only", "b_d3only", "b_cdebt"]},
       "condition": {
         "enum": [null, "bduf", "agile", "lean"],
