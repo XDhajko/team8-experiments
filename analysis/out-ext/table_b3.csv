@@ -1,0 +1,3 @@
+policy,release,predicted,observed,observed_minus_predicted,relative_error,relative_error_low,relative_error_high,h_b5,predicted_p4_minus_p0_sign,observed_p4_minus_p0_sign,reporting
+P0,5,5943212.397541666,6146595.916666667,203383.51912500057,-0.033088805882540685,-0.12081159627738956,0.05594128979506544,supported,-1,1,predictions
+P4,5,5926966.653374993,6406677.166666667,479710.51329167373,-0.07487664834862634,-0.14791645350568353,0.010642471704150225,supported,-1,1,predictions
