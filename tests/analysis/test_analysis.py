@@ -184,3 +184,10 @@ def test_debt_present_display_marks_nan_only():
     from analysis.analysis import NO_ELIGIBLE, show_no_eligible
     rows = show_no_eligible([{"item": "D1", "excess": float("nan"), "c0": 1.5, "kept": 0, "note": ""}])
     assert rows == [{"item": "D1", "excess": NO_ELIGIBLE, "c0": 1.5, "kept": 0, "note": ""}]
+
+
+def test_d035_tost_verdict():
+    from analysis.extension_b import verdict
+    assert verdict(0.85, 1.15) == "equivalent"
+    assert verdict(0.79, 1.10) == "equivalence_not_shown"
+    assert verdict(0.90, 1.21) == "equivalence_not_shown"

@@ -414,6 +414,14 @@ The validation stage is a **limited combination check**: real agent runs of P4 a
 
 If H-B5 is refuted or inconclusive, the fallback applies: stage-2 results are reported as assumption-based worked examples, not predictions, and the measured stage-1 numbers carry the conclusions.
 
+#### Pre-registered extension (D-035, 7 December 2026)
+
+Added after the inconclusive B results (D-033) and registered before any extension run. The n = 6 results stay primary and unchanged (tag `results-primary-2026-12-07`); the extension is reported beside them, never in their place.
+
+- **Runs.** Exactly 6 more repetitions (r7–r12) of the frozen B design: every stage-1 group (C0; D1-only, D2-only, D3-only, each with its calibration run and its initial-principal run) and both validation groups (C-debt P0, C-debt P4). Same codebases, CRs, prompts and container images; new run IDs, hence new seeds (`matrices/exp_b_ext.yaml`, 54 runs). Run once, with no further additions whatever the outcome.
+- **Analysis on pooled n = 12.** H-B3 as an equivalence test: for each item, the ratio of medians of its touching-CR tokens (item-only vs C0), 90% percentile bootstrap interval; equivalent within ±20% if the whole interval lies in [0.80, 1.20] (TOST, α = 0.05 per side), otherwise equivalence not shown (`analysis/extension_b.py`). H-B5 re-evaluated with the registered ±15% rule. The model is re-run with pooled stage-1 parameters, with the registered sensitivity analyses. Everything else as registered.
+- **Reporting.** n = 6 (primary) and n = 12 (extension) side by side.
+
 ### Outputs
 
 - **Figure B1**: expected cum(K) by release for each policy under Q-feature and Q-maint, with 90% predictive bands.
