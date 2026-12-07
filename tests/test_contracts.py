@@ -40,11 +40,12 @@ def test_cr_schema_rejects_bad(field, value):
         jsonschema.validate({**CR, field: value}, schema("cr_schema.json"))
 
 
-def test_matrix_schema_accepts_example_and_rejects_rep_7():
+def test_matrix_schema_accepts_example_and_rejects_rep_13():
     s = schema("run_matrix_schema.json")
     jsonschema.validate([ROW], s)
+    jsonschema.validate([{**ROW, "rep": 12}], s)  # D-035 extension reps 7-12
     with pytest.raises(jsonschema.ValidationError):
-        jsonschema.validate([{**ROW, "rep": 7}], s)
+        jsonschema.validate([{**ROW, "rep": 13}], s)
 
 
 def test_log_schema_and_manifest_parse():
