@@ -1,6 +1,6 @@
 # Results summary for the essays (7 Dec 2026)
 
-Tokens are context-inclusive tokens per run (M = million). Intervals are 95% bootstrap intervals unless marked otherwise. Ratios are medians, left ÷ right. Sources: `prereg/decisions.md` D-032 to D-036. Primary results are tagged `results-primary-2026-12-07` (ce1181a).
+Tokens are context-inclusive tokens per run (M = million). Intervals are 95% bootstrap intervals unless marked otherwise. Ratios are medians, left ÷ right. Sources: `prereg/decisions.md` D-032 to D-036. Primary results are tagged `results-primary-2026-12-07` (bf4e612).
 
 ## 1. PRIMARY: Experiment A (pre-registered; 36 runs, n = 6 per cell)
 
