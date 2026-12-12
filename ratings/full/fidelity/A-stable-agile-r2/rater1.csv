@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,order_view extracted in calls 24-26 after green (call 22); 44 passed in call 27.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry logs the shared PRODUCT_SELECT as the refactoring and admits it was written with the change (call 6, after the red run in call 5), not after green. Honest, but the structure changed while tests failed."
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,ORDER_SELECT/order_with_items moved in calls 17-18 after green (call 16); 48 passed in call 19.
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: helpers are disclosed as written with the feature (calls 13-15) and not claimed as refactoring; the ""no further refactoring needed"" reason is real."
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,require_product/require_customer extracted in call 8 after green (call 7); 76 passed afterwards.
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,AVAILABLE constant extracted in call 25 after green (call 24); 83 passed afterwards.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,require_order extracted in call 25 after green (call 22); 89 passed in call 26.
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,MAX_CENTS named in call 15 after green (call 9); 110 passed afterwards.
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: CUSTOMER_COLUMNS/customer_view are disclosed as written with the feature, not claimed as refactoring; the no-refactoring reason (only a one-line repetition left) is real."
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: says no refactoring after green (""none beyond the above""); the connect() change is listed under ""Changed"" as part of the feature. Reason given is real."

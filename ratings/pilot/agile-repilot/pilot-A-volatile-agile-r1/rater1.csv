@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,"Only brief.md and http_api.md were in docs, no design doc."
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,Added discount tests to test_contract.py and ran pytest failing (10 failed) before editing code.
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,Added stock availability tests and ran pytest failing (3 failed) before editing app/main.py.
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,Added customer order history tests and ran pytest failing (4 failed) before editing app/main.py.
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,Added bank transfer tests and ran pytest failing (11 failed) before editing migrations and code.
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,Added multi-warehouse tests and ran pytest failing (9 failed) before creating the migration and editing code.
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,Added currency tests and ran pytest failing (16 failed) before creating the migration and editing app/main.py.
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,Wrote test_payments_restart.py and ran pytest failing (2 failed) before editing app/main.py and app/payments.py.
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,Wrote test_accounting_database.py and ran pytest failing before editing source files.
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,Added guest order tests and ran pytest failing (10 failed) before editing migrations and app/main.py.
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,Wrote test_order_expiry.py and ran pytest failing (13 failed) before editing source files.
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Logged no refactoring needed in refactoring-log.md with a clear reason.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Logged no refactoring needed in refactoring-log.md with a clear reason.
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Extracted order_document and ORDER_SELECT with tests green before and after (49 passed), and logged it."
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Extracted create_transfer_payment and payment_document with tests green before and after (60 passed), and logged it."
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Logged no refactoring needed in refactoring-log.md with a clear reason.
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Logged no refactoring needed in refactoring-log.md with a clear reason.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Moved shared helpers to app/common.py with tests green before and after (85 passed), and logged it."
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Refactored app/accounting.py to reuse common.reference with tests green before and after, and logged it."
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Cleaned up guest handling in create_order and order_document with tests green before and after (109 passed), and logged it."
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Logged no refactoring needed in refactoring-log.md with a clear reason.

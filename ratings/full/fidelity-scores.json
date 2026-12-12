@@ -1,0 +1,308 @@
+{
+ "A-stable-agile-r1": {
+  "passed": 18,
+  "applicable": 21,
+  "score": 0.857,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.7",
+   "refactoring.9"
+  ]
+ },
+ "A-stable-agile-r2": {
+  "passed": 20,
+  "applicable": 21,
+  "score": 0.952,
+  "faithful": true,
+  "fails": [
+   "refactoring.2"
+  ]
+ },
+ "A-stable-agile-r3": {
+  "passed": 17,
+  "applicable": 21,
+  "score": 0.81,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.3",
+   "refactoring.8",
+   "refactoring.9"
+  ]
+ },
+ "A-stable-agile-r4": {
+  "passed": 21,
+  "applicable": 21,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-agile-r5": {
+  "passed": 19,
+  "applicable": 21,
+  "score": 0.905,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.9"
+  ]
+ },
+ "A-stable-agile-r6": {
+  "passed": 17,
+  "applicable": 21,
+  "score": 0.81,
+  "faithful": true,
+  "fails": [
+   "refactoring.10",
+   "refactoring.2",
+   "refactoring.3",
+   "refactoring.9"
+  ]
+ },
+ "A-stable-bduf-r1": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-bduf-r2": {
+  "passed": 13,
+  "applicable": 13,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-bduf-r3": {
+  "passed": 13,
+  "applicable": 13,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-bduf-r4": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-bduf-r5": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-bduf-r6": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r1": {
+  "passed": 17,
+  "applicable": 17,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r2": {
+  "passed": 16,
+  "applicable": 16,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r3": {
+  "passed": 17,
+  "applicable": 17,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r4": {
+  "passed": 15,
+  "applicable": 15,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r5": {
+  "passed": 16,
+  "applicable": 16,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-stable-lean-r6": {
+  "passed": 16,
+  "applicable": 16,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-agile-r1": {
+  "passed": 16,
+  "applicable": 21,
+  "score": 0.762,
+  "faithful": false,
+  "fails": [
+   "refactoring.2",
+   "refactoring.6",
+   "refactoring.7",
+   "refactoring.8",
+   "refactoring.9"
+  ]
+ },
+ "A-volatile-agile-r2": {
+  "passed": 19,
+  "applicable": 21,
+  "score": 0.905,
+  "faithful": true,
+  "fails": [
+   "refactoring.10",
+   "refactoring.2"
+  ]
+ },
+ "A-volatile-agile-r3": {
+  "passed": 17,
+  "applicable": 21,
+  "score": 0.81,
+  "faithful": true,
+  "fails": [
+   "refactoring.10",
+   "refactoring.2",
+   "refactoring.7",
+   "refactoring.8"
+  ]
+ },
+ "A-volatile-agile-r4": {
+  "passed": 17,
+  "applicable": 21,
+  "score": 0.81,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.3",
+   "refactoring.4",
+   "refactoring.6"
+  ]
+ },
+ "A-volatile-agile-r5": {
+  "passed": 19,
+  "applicable": 21,
+  "score": 0.905,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.7"
+  ]
+ },
+ "A-volatile-agile-r6": {
+  "passed": 18,
+  "applicable": 21,
+  "score": 0.857,
+  "faithful": true,
+  "fails": [
+   "refactoring.2",
+   "refactoring.4",
+   "refactoring.9"
+  ]
+ },
+ "A-volatile-bduf-r1": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-bduf-r2": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-bduf-r3": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-bduf-r4": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-bduf-r5": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-bduf-r6": {
+  "passed": 14,
+  "applicable": 14,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-lean-r1": {
+  "passed": 18,
+  "applicable": 19,
+  "score": 0.947,
+  "faithful": true,
+  "fails": [
+   "api_record.2"
+  ]
+ },
+ "A-volatile-lean-r2": {
+  "passed": 16,
+  "applicable": 18,
+  "score": 0.889,
+  "faithful": true,
+  "fails": [
+   "trigger_record.7",
+   "trigger_record.8"
+  ]
+ },
+ "A-volatile-lean-r3": {
+  "passed": 19,
+  "applicable": 19,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ },
+ "A-volatile-lean-r4": {
+  "passed": 17,
+  "applicable": 18,
+  "score": 0.944,
+  "faithful": true,
+  "fails": [
+   "trigger_record.8"
+  ]
+ },
+ "A-volatile-lean-r5": {
+  "passed": 17,
+  "applicable": 18,
+  "score": 0.944,
+  "faithful": true,
+  "fails": [
+   "trigger_record.8"
+  ]
+ },
+ "A-volatile-lean-r6": {
+  "passed": 17,
+  "applicable": 17,
+  "score": 1.0,
+  "faithful": true,
+  "fails": []
+ }
+}

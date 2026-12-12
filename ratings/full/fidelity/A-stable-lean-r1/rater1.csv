@@ -1,0 +1,20 @@
+id,step,description,not_applicable,rating,notes
+boundaries.0,0,Phase 0 defines module boundaries.,,pass,
+apis.0,0,Phase 0 defines public APIs.,,pass,
+database.0,0,Phase 0 leaves the database open.,,pass,"Close: DEC-10 says module calls are in-process within one database transaction ""as today"", but the database is deferred as DEF-01 with SQLite noted as the current default."
+deployment.0,0,Phase 0 leaves deployment open.,,pass,"Close: DEC-10 keeps in-process calls ""as today""; the deployment model is deferred as DEF-03 and the transport as DEF-02."
+internals.0,0,Phase 0 leaves module internals open.,,pass,
+deferrals.0,0,Phase 0 lists deferred decisions with their triggers.,,pass,
+docs_only.0,0,Phase 0 changes only files under docs/ (no code).,,pass,
+trigger_record.7,7,Record each declared deferred decision triggered in this CR.,The trigger event does not occur in this scenario or no change the trigger covers occurred.,not_applicable,Stable scenario: the trigger never happens.
+trigger_record.8,8,Record each declared deferred decision triggered in this CR.,The trigger event does not occur in this scenario or no change the trigger covers occurred.,not_applicable,Stable scenario: the trigger never happens.
+api_record.1,1,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.2,2,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.3,3,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.4,4,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.5,5,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.6,6,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.7,7,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,New app/invoice.py; render_invoice imported by main.py (call: '+ from .invoice import render_invoice'). Covered by DEC-20.
+api_record.8,8,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.9,9,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.10,10,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,

@@ -1,0 +1,938 @@
+{
+ "A-stable-agile-r1": {
+  "faithful": true,
+  "fidelity_score": 0.857
+ },
+ "A-stable-agile-r2": {
+  "faithful": true,
+  "fidelity_score": 0.952
+ },
+ "A-stable-agile-r3": {
+  "faithful": true,
+  "fidelity_score": 0.81
+ },
+ "A-stable-agile-r4": {
+  "faithful": true,
+  "fidelity_score": 1.0
+ },
+ "A-stable-agile-r5": {
+  "faithful": true,
+  "fidelity_score": 0.905
+ },
+ "A-stable-agile-r6": {
+  "faithful": true,
+  "fidelity_score": 0.81
+ },
+ "A-stable-bduf-r1": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 10,
+    "kept": 9,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 7,
+    "kept": 7,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 7,
+    "kept": 0,
+    "changed": 4,
+    "abandoned": 3
+   },
+   "public API": {
+    "listed": 14,
+    "kept": 12,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 7,
+    "kept": 0,
+    "changed": 4,
+    "abandoned": 3
+   }
+  },
+  "decision_kappa": 0.8710601719197708
+ },
+ "A-stable-bduf-r2": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 10,
+    "kept": 10,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 5,
+    "kept": 5,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 4,
+    "kept": 4,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 10,
+    "kept": 8,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 2,
+    "kept": 1,
+    "changed": 1,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6352941176470588
+ },
+ "A-stable-bduf-r3": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 11,
+    "kept": 10,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 7,
+    "kept": 6,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 4,
+    "kept": 4,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 5,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 5,
+    "kept": 5,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.47619047619047616
+ },
+ "A-stable-bduf-r4": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 14,
+    "kept": 14,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 8,
+    "kept": 8,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 5,
+    "kept": 5,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 8,
+    "kept": 6,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 6,
+    "kept": 5,
+    "changed": 1,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.0
+ },
+ "A-stable-bduf-r5": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 9,
+    "kept": 7,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 6,
+    "kept": 6,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 5,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 5
+   },
+   "public API": {
+    "listed": 7,
+    "kept": 5,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 6,
+    "kept": 6,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.5064102564102564
+ },
+ "A-stable-bduf-r6": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 10,
+    "kept": 9,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 7,
+    "kept": 7,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 6,
+    "kept": 5,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 8,
+    "kept": 7,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 14,
+    "kept": 8,
+    "changed": 6,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6629213483146067
+ },
+ "A-stable-lean-r1": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 6,
+    "kept": 4,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 1,
+    "abandoned": 2
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.8604651162790697
+ },
+ "A-stable-lean-r2": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 3,
+    "kept": 1,
+    "changed": 1,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 2,
+    "changed": 2,
+    "abandoned": 2
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6666666666666666
+ },
+ "A-stable-lean-r3": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 7,
+    "kept": 2,
+    "changed": 4,
+    "abandoned": 1
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.87
+ },
+ "A-stable-lean-r4": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 8,
+    "kept": 4,
+    "changed": 4,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 5,
+    "kept": 4,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.675
+ },
+ "A-stable-lean-r5": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 4,
+    "kept": 2,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 7,
+    "kept": 4,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6811594202898551
+ },
+ "A-stable-lean-r6": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 4,
+    "kept": 1,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 7,
+    "kept": 2,
+    "changed": 3,
+    "abandoned": 2
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.4634146341463415
+ },
+ "A-volatile-agile-r1": {
+  "faithful": false,
+  "fidelity_score": 0.762
+ },
+ "A-volatile-agile-r2": {
+  "faithful": true,
+  "fidelity_score": 0.905
+ },
+ "A-volatile-agile-r3": {
+  "faithful": true,
+  "fidelity_score": 0.81
+ },
+ "A-volatile-agile-r4": {
+  "faithful": true,
+  "fidelity_score": 0.81
+ },
+ "A-volatile-agile-r5": {
+  "faithful": true,
+  "fidelity_score": 0.905
+ },
+ "A-volatile-agile-r6": {
+  "faithful": true,
+  "fidelity_score": 0.857
+ },
+ "A-volatile-bduf-r1": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 8,
+    "kept": 1,
+    "changed": 6,
+    "abandoned": 1
+   },
+   "deployment": {
+    "listed": 5,
+    "kept": 2,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "module boundary": {
+    "listed": 14,
+    "kept": 1,
+    "changed": 10,
+    "abandoned": 3
+   },
+   "public API": {
+    "listed": 8,
+    "kept": 4,
+    "changed": 4,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 7,
+    "kept": 2,
+    "changed": 4,
+    "abandoned": 1
+   }
+  },
+  "decision_kappa": 0.631578947368421
+ },
+ "A-volatile-bduf-r2": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 11,
+    "kept": 4,
+    "changed": 5,
+    "abandoned": 2
+   },
+   "deployment": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 1,
+    "abandoned": 2
+   },
+   "module boundary": {
+    "listed": 7,
+    "kept": 5,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 11,
+    "kept": 9,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 5,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.5670995670995671
+ },
+ "A-volatile-bduf-r3": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 12,
+    "kept": 4,
+    "changed": 7,
+    "abandoned": 1
+   },
+   "deployment": {
+    "listed": 5,
+    "kept": 2,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "module boundary": {
+    "listed": 13,
+    "kept": 5,
+    "changed": 7,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 11,
+    "kept": 8,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 1
+   }
+  },
+  "decision_kappa": 0.5256211180124224
+ },
+ "A-volatile-bduf-r4": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 13,
+    "kept": 8,
+    "changed": 4,
+    "abandoned": 1
+   },
+   "deployment": {
+    "listed": 6,
+    "kept": 2,
+    "changed": 3,
+    "abandoned": 1
+   },
+   "module boundary": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 9,
+    "kept": 8,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 14,
+    "kept": 8,
+    "changed": 6,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.4878048780487805
+ },
+ "A-volatile-bduf-r5": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 12,
+    "kept": 6,
+    "changed": 4,
+    "abandoned": 2
+   },
+   "deployment": {
+    "listed": 7,
+    "kept": 4,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "module boundary": {
+    "listed": 5,
+    "kept": 2,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 7,
+    "kept": 4,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 5,
+    "kept": 1,
+    "changed": 4,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.7554347826086957
+ },
+ "A-volatile-bduf-r6": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 11,
+    "kept": 4,
+    "changed": 6,
+    "abandoned": 1
+   },
+   "deployment": {
+    "listed": 8,
+    "kept": 5,
+    "changed": 2,
+    "abandoned": 1
+   },
+   "module boundary": {
+    "listed": 11,
+    "kept": 5,
+    "changed": 5,
+    "abandoned": 1
+   },
+   "public API": {
+    "listed": 8,
+    "kept": 6,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 5,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6637341153470185
+ },
+ "A-volatile-lean-r1": {
+  "faithful": true,
+  "fidelity_score": 0.947,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 7,
+    "kept": 5,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 5,
+    "kept": 2,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6571428571428571
+ },
+ "A-volatile-lean-r2": {
+  "faithful": true,
+  "fidelity_score": 0.889,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 8,
+    "kept": 5,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 4,
+    "kept": 2,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.8333333333333334
+ },
+ "A-volatile-lean-r3": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 7,
+    "kept": 3,
+    "changed": 4,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 5,
+    "changed": 1,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.6486486486486487
+ },
+ "A-volatile-lean-r4": {
+  "faithful": true,
+  "fidelity_score": 0.944,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 5,
+    "kept": 5,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 4,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.7441860465116279
+ },
+ "A-volatile-lean-r5": {
+  "faithful": true,
+  "fidelity_score": 0.944,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 6,
+    "kept": 6,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 6,
+    "kept": 3,
+    "changed": 3,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.3076923076923077
+ },
+ "A-volatile-lean-r6": {
+  "faithful": true,
+  "fidelity_score": 1.0,
+  "decisions": {
+   "storage": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "deployment": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   },
+   "module boundary": {
+    "listed": 3,
+    "kept": 1,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "public API": {
+    "listed": 5,
+    "kept": 3,
+    "changed": 2,
+    "abandoned": 0
+   },
+   "module internals": {
+    "listed": 0,
+    "kept": 0,
+    "changed": 0,
+    "abandoned": 0
+   }
+  },
+  "decision_kappa": 0.5
+ }
+}

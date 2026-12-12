@@ -5,8 +5,10 @@ __pycache__/
 *.pyc
 .env
 .DS_Store
-tasks/logs/
+docs/build/tasks/logs/
 API-key-*
 *.env
 mock/
 dev/
+CC-Session-Logs/
+.pytest_cache/

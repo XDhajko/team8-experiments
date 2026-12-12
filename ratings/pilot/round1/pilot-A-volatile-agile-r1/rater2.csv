@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,The initial docs listing contains only brief.md and http_api.md.
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 4 shows the new tests red before the implementation edit at call 5.
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 14 shows the new tests red before the implementation edit at call 15.
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 6 shows the new tests red before the implementation edit at call 7.
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 5 shows the new tests red before the implementation edit at call 6.
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 5 shows the new tests red before the implementation edit at call 7.
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 6 shows the new tests red before the implementation edit at call 7.
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 8 shows the new tests red before the implementation edit at call 9.
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 12 shows the new tests red before the implementation edit at call 13.
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 15 shows the new tests red before the implementation edit at call 16.
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,Pytest output at call 20 shows the new tests red before the implementation edit at call 21.
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,45 tests passed before and after the discount calculation cleanup (calls 5 and 7).
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,The log explains that both product reads already share the stock lookup.
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The logged fetch_orders extraction was in place before the first 52-pass run at call 9. Only a test was tidied afterward.
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The logged payment helpers were already in place at the first 66-pass run. The later confirm-handler readability edit is absent from the log.
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Calls 8 and 10 show 77 passing before and after the explicit default-warehouse check.
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Calls 9 and 10 show 99 passing around the logged separation of the two currency constants.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The shared-code and payment extractions followed the red restart run at call 8. The first green run with that test was call 14.
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,The log explains that to_entry owns the mapping and its three callers already use it directly.
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,The guest-field and customer-check cleanup sits between 125-pass runs at calls 20 and 29.
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,The log explains that expiry is centralized and each payment guard sits beside the existing status check.

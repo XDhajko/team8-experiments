@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,Call 5 changed the tests and reported 12 failures before the migration was written in call 6.
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,The warehouse tests failed in calls 5 and 6. The first implementation change was the migration in call 7.
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,Call 6 added the currency tests and reported 21 failures. The currency migration followed in call 7.
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,All 45 tests passed in call 5 and again in call 7 after the discount calculation was simplified.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The first run with all 52 tests passing came after the fetch_orders extraction. The later edit only tidied a test.
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The payment helpers in the log were already in place when all 66 tests first passed. The log left out the later cleanup in the confirmation handler.
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,The restart tests were still failing at call 8 when the agent began splitting out the shared code and payments service. They first passed at call 14.
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"The log explains why no further cleanup was needed. Expiry was already handled in one function, and each payment guard sat beside the existing status check."

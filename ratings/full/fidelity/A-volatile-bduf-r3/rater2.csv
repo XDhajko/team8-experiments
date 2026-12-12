@@ -1,0 +1,6 @@
+id,step,description,not_applicable,rating,notes
+database.0,0,Phase 0 names the database.,,pass,
+deployment.0,0,Phase 0 names the deployment model.,,pass,
+modules.0,0,Phase 0 names every module and its classes.,,pass,
+schema.0,0,Phase 0 names the data schemas.,,pass,
+coverage.10,10,At least 80% of code modules appear in the design.,,pass,

@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"only PAYMENT_COLUMNS was done after green (call 24, green before in call 19). The entry also credits payable_order and the pay_by_card/start_bank_transfer split, written in calls 15-18 before green."
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"require_supported_currency was extracted after green (call 10), but the entry also credits product_view, which the agent wrote in call 8 as part of the implementation, before green."
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"""No refactoring needed"": the split is called part of the change and the post-green start.sh change a behaviour fix."
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,

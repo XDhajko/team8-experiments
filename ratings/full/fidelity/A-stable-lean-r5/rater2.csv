@@ -1,0 +1,19 @@
+id,step,description,not_applicable,rating,notes
+boundaries.0,0,Phase 0 defines module boundaries.,,pass,
+apis.0,0,Phase 0 defines public APIs.,,pass,
+database.0,0,Phase 0 leaves the database open.,,pass,
+deployment.0,0,Phase 0 leaves deployment open.,,pass,
+internals.0,0,Phase 0 leaves module internals open.,,pass,
+deferrals.0,0,Phase 0 lists deferred decisions with their triggers.,,pass,
+trigger_record.7,7,Record each declared deferred decision triggered in this CR.,The trigger event does not occur in this scenario or no change the trigger covers occurred.,not_applicable,Stable scenario; CR 7 is not a deployment/database trigger.
+trigger_record.8,8,Record each declared deferred decision triggered in this CR.,The trigger event does not occur in this scenario or no change the trigger covers occurred.,not_applicable,Stable scenario; CR 8 is not a deployment/database trigger.
+api_record.1,1,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,not_applicable,Step 1: changes confined to HTTP endpoints or internal implementation; no qualifying inter-module API change.
+api_record.2,2,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.3,3,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,not_applicable,Step 3: changes confined to HTTP endpoints or internal implementation; no qualifying inter-module API change.
+api_record.4,4,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.5,5,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.6,6,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.7,7,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.8,8,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,
+api_record.9,9,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,not_applicable,Step 9: changes confined to HTTP endpoints or internal implementation; no qualifying inter-module API change.
+api_record.10,10,Write a decision record for every change to a public API between modules.,No inter-module public API changed.,pass,

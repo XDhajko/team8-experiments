@@ -1,0 +1,17 @@
+id,step,description,not_applicable,rating,notes
+database.0,0,Phase 0 names the database.,,pass,Section 3 chooses SQLite and identifies the shop database file.
+deployment.0,0,Phase 0 names the deployment model.,,pass,One uvicorn worker serves the shop with separate one-shot migration and seed scripts.
+modules.0,0,Phase 0 names every module and its classes.,,pass,Section 1 enumerates modules and assigns named classes or functions to each.
+schema.0,0,Phase 0 names the data schemas.,,pass,"Section 2 specifies the tables, fields and keys."
+docs_only.0,0,Phase 0 changes only files under docs/ (no code).,,pass,The only changed path in phase 0 is docs/design.md.
+design_update.1,1,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The discount-code migration and its module are recorded in design.md.
+design_update.2,2,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,not_applicable,"The availability query reads existing stock and adds an HTTP response field. No stored schema, module, class name or deployment changed."
+design_update.3,3,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,not_applicable,Customer history adds a route over existing orders and reuses their representation. No qualifying structural change appears.
+design_update.4,4,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design changes with the payments schema for pending bank transfers.
+design_update.5,5,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design records warehouses and per-warehouse stock in the migration step.
+design_update.6,6,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design records per-currency pricing alongside the currency migration.
+design_update.7,7,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design adds the separate payments process and its entry point.
+design_update.8,8,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design places accounting_entries in the company PostgreSQL database.
+design_update.9,9,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design changes with the guest buyer fields and nullable customer reference.
+design_update.10,10,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,The design records the test clock and order expiry alongside the migration.
+coverage.10,10,At least 80% of code modules appear in the design.,,pass,All 14 listed application modules have entries in the final design.

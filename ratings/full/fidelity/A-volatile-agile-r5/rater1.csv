@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,No refactoring needed; reason is real.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: says ""No refactoring needed"" because both reads share one PRODUCT_SELECT, which does not appear before this step and was most likely written in call 16 while 3 tests were failing (call 15)."
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,ORDER_SELECT/order_view restructure in call 17 after green (call 16); 52 passed afterwards.
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,payable_order extracted in call 12 after green (call 10); 64 passed afterwards.
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: honest entry (the agent corrected an earlier false claim): no separate pass after green, the structure was chosen during implementation; describes new helpers, not restructuring."
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Product row fetched once and passed to unit_price in calls 18-19 after green (call 17); 100 passed in call 20.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: entry credits moving the payment routes into app/payments.py (the feature itself, call 9, before green in call 14). Only the app/common.py extraction (call 17) is post-green."
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Honest: no refactoring for the move itself; the post-green tidy of load_mapping (call 52) is logged; 116 passed afterwards.
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Close: guest-field naming in call 14 after green (call 13); 136 passed in call 17. guest_view may date from call 13.
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Honest ""No refactoring needed after the tests went green""; the ORDER_SELECT move is disclosed as done while implementing. Reason is real."

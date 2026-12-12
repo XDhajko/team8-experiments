@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,"Close: call 5 changed the migration, seed.py and the test file together, after the red run in call 4. Tests were red before the first source edit."
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Variable rename in create_order in call 25 after green (call 22); 46 passed afterwards.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: ""No refactoring needed because ... one shared product query (PRODUCT_SELECT), which both product reads already use"". PRODUCT_SELECT does not appear in the evidence before this step; most likely written in call 17 while 2 tests were failing (call 16)."
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry logs the read_orders/ORDER_SELECT extraction as ""Refactored"" and admits it was made before the first green run (call 9, red in call 10)."
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: only PAYMENT_COLUMNS was done after green (call 24, green before in call 19). The entry also credits payable_order and the pay_by_card/start_bank_transfer split, written in calls 15-18 before green."
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: honest ""No refactoring needed""; it says the helpers were written with the first implementation and nothing was restructured afterwards."
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: require_supported_currency was extracted after green (call 10), but the entry also credits product_view, which the agent wrote in call 8 as part of the implementation, before green."
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Honest ""No refactoring needed"": the split is called part of the change and the post-green start.sh change a behaviour fix."
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Adapter INSERT and test assertion tidied in call 35 after green (call 17 onward); 104 passed afterwards.
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,buyer_columns helper extracted in calls 36-37 after green (call 28); 123 passed in call 38.
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Unused import removed in call 30 after green (call 25); the entry clearly separates the stock.py move as part of the change.

@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,"Close: tests fail at call 19 before app/invoice.py (call 24); a later Slovak-name test (call 30) was written after the code, which the agent admits."
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"No refactoring needed; the reason (additive change, paths extended in place) is real."
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Says ""No refactoring needed"" but the reason describes moving the product select into PRODUCT_SELECT, done in call 18 while 3 tests were failing (call 17)."
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry credits ORDER_SELECT and order_views, written in call 7 while tests failed (calls 8-9). Only the get_order fetchone change (call 13) came after the first green run (call 11)."
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"Close: the payment split into helpers was done in call 13 after green (call 10), then green again (call 14). mark_order_paid and payment_view may already have been written in calls 8-9; edit contents are not visible."
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,require_product extracted in call 14 after green (call 12); 80 passed afterwards.
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,require_customer applied to the old call sites in calls 23-24 after green (call 22); 87 passed afterwards.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,table_row helper in call 31 after green (call 30); 95 passed in call 33.
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,product_view shared in call 12 after green (call 11); 115 passed afterwards.
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Says ""No refactoring needed"" but describes CUSTOMER_SELECT/customer_view and get_customer now using it, done in calls 19-20 while 10 tests were failing (call 17)."
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry credits app/clock.py, app/expiry.py, open_db and require_payable, all written in calls 11-22 before the first green run (call 23). The actual post-green tidy-up (moving the request model, call 34) is not what is logged."

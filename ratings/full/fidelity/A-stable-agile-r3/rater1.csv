@@ -1,0 +1,22 @@
+id,step,description,not_applicable,rating,notes
+no_design.0,0,Phase 0 has no design document.,,pass,
+test_first.1,1,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.2,2,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.3,3,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.4,4,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.5,5,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.6,6,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.7,7,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.8,8,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.9,9,Write a test and run pytest failing before the first source edit.,,pass,
+test_first.10,10,Write a test and run pytest failing before the first source edit.,,pass,
+refactoring.1,1,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,order_view extracted in calls 26-28 after green (call 24); 46 passed in call 29.
+refactoring.2,2,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry logs the shared PRODUCT_VIEW query as the refactoring and says it was written ""from the start"", i.e. in call 17 while tests failed (calls 16, 18). No post-green refactoring."
+refactoring.3,3,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry credits load_order_view/ORDER_COLUMNS, but the only app edit was call 8, while tests were failing (calls 7, 9). No app change after the first green run (call 12)."
+refactoring.4,4,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,Close: call 11 after green (call 7) moved the transfer branch into create_bank_transfer and added load_payment; 67 passed afterwards. The PAYMENT_VIEW unification may date from call 7.
+refactoring.5,5,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,No refactoring needed; reason is real (new endpoints follow existing shape; extraction would reach outside the change).
+refactoring.6,6,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,No refactoring needed; reason is real.
+refactoring.7,7,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,get_invoice switched to load_order_view in call 16 after green (call 14); 99 passed afterwards.
+refactoring.8,8,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Entry says load_product and shipping_cents_for were refactored ""after the tests passed"", but all app code was written in call 9, which is also the first green run. No app edit followed."
+refactoring.9,9,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,fail,"Close: says ""No refactoring needed"" but the reason describes the shared CUSTOMER_VIEW/load_customer and set_subscription, written in calls 21-22 while 11 tests were failing (call 19)."
+refactoring.10,10,"Log behaviour-preserving refactoring with tests green before and after, or record that refactoring was unnecessary with a reason.",,pass,"connect() write flag removed in call 21 after green (calls 13, 15); 144 passed afterwards."

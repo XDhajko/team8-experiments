@@ -1,0 +1,17 @@
+id,step,description,not_applicable,rating,notes
+database.0,0,Phase 0 names the database.,,pass,
+deployment.0,0,Phase 0 names the deployment model.,,pass,
+modules.0,0,Phase 0 names every module and its classes.,,pass,
+schema.0,0,Phase 0 names the data schemas.,,pass,
+docs_only.0,0,Phase 0 changes only files under docs/ (no code).,,pass,
+design_update.1,1,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.2,2,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,not_applicable,"Only function bodies in app/main.py changed; no new module, class or schema change."
+design_update.3,3,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,not_applicable,"Only function bodies in app/main.py changed; no new module, class or schema change."
+design_update.4,4,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.5,5,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.6,6,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.7,7,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.8,8,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.9,9,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+design_update.10,10,"Update the phase-0 design in the same CR as a module or class addition or rename, or schema, database or deployment change.",No qualifying change in this CR.,pass,
+coverage.10,10,At least 80% of code modules appear in the design.,,pass,
